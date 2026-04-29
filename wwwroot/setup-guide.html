@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Azure AI Foundry - Complete Setup Guide</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        
+        h1 { text-align: center; color: #0078d4; margin: 30px 0 10px; font-size: 28px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; font-size: 14px; }
+        
+        .progress-bar { background: #e0e0e0; border-radius: 10px; height: 8px; margin: 20px 0 30px; position: sticky; top: 0; z-index: 100; }
+        .progress-fill { background: linear-gradient(90deg, #0078d4, #00bcf2); height: 100%; border-radius: 10px; width: 0%; transition: width 0.3s; }
+        
+        .step { background: #fff; border-radius: 12px; padding: 24px 28px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-left: 4px solid #0078d4; }
+        .step.optional { border-left-color: #ffa500; }
+        .step h2 { color: #0078d4; font-size: 20px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+        .step.optional h2 { color: #e68a00; }
+        .step-number { background: #0078d4; color: #fff; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; flex-shrink: 0; }
+        .step.optional .step-number { background: #ffa500; }
+        
+        .substep { margin: 12px 0; padding: 12px 16px; background: #f8f9fa; border-radius: 8px; border: 1px solid #e8e8e8; }
+        .substep-header { font-weight: 600; color: #0078d4; margin-bottom: 6px; }
+        
+        .action { margin: 8px 0 8px 20px; padding: 8px 12px; background: #e8f4fd; border-radius: 6px; border-left: 3px solid #0078d4; font-size: 14px; }
+        .action::before { content: "👉 "; }
+        
+        .url-box { background: #1e1e1e; color: #ce9178; padding: 10px 16px; border-radius: 6px; font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 14px; margin: 8px 0; word-break: break-all; }
+        .url-box a { color: #4fc1ff; text-decoration: none; }
+        .url-box a:hover { text-decoration: underline; }
+        
+        .code-box { background: #1e1e1e; color: #d4d4d4; padding: 14px 18px; border-radius: 6px; font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 13px; margin: 10px 0; overflow-x: auto; white-space: pre; }
+        .code-key { color: #9cdcfe; }
+        .code-str { color: #ce9178; }
+        .code-comment { color: #6a9955; }
+        
+        .warning { background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 12px 16px; margin: 10px 0; font-size: 14px; }
+        .warning::before { content: "⚠️ "; }
+        
+        .tip { background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 8px; padding: 12px 16px; margin: 10px 0; font-size: 14px; }
+        .tip::before { content: "💡 "; }
+        
+        .success { background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; padding: 12px 16px; margin: 10px 0; font-size: 14px; }
+        .success::before { content: "✅ "; }
+        
+        .screenshot-placeholder { background: #e8e8e8; border: 2px dashed #ccc; border-radius: 8px; padding: 20px; text-align: center; color: #888; margin: 10px 0; font-size: 13px; }
+        
+        .values-form { background: #f0f7ff; border: 2px solid #0078d4; border-radius: 8px; padding: 16px; margin: 10px 0; }
+        .values-form label { display: block; font-weight: 600; margin-top: 10px; color: #0078d4; font-size: 13px; }
+        .values-form input { width: 100%; padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; font-family: monospace; font-size: 13px; margin-top: 4px; }
+        .values-form button { margin-top: 14px; background: #0078d4; color: #fff; border: none; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .values-form button:hover { background: #006abc; }
+        .values-form #output { margin-top: 10px; display: none; }
+        
+        .checklist { list-style: none; padding: 0; }
+        .checklist li { padding: 8px 0; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 8px; }
+        .checklist li:last-child { border-bottom: none; }
+        .checklist input[type="checkbox"] { width: 18px; height: 18px; accent-color: #0078d4; }
+        
+        .nav-buttons { display: flex; justify-content: space-between; margin: 30px 0; }
+        .nav-btn { padding: 10px 24px; border-radius: 6px; border: 1px solid #0078d4; color: #0078d4; background: #fff; cursor: pointer; font-size: 14px; }
+        .nav-btn:hover { background: #e8f4fd; }
+        .nav-btn.primary { background: #0078d4; color: #fff; }
+        .nav-btn.primary:hover { background: #006abc; }
+
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .tag.required { background: #fee; color: #c00; }
+        .tag.optional { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Azure AI Foundry - Complete Setup Guide</h1>
+        <p class="subtitle">Conversation Orchestrator across Voice + SMS + WhatsApp | Step-by-step from scratch</p>
+
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+        <!-- ==================== STEP 1 ==================== -->
+        <div class="step" id="step1">
+            <h2><span class="step-number">1</span> Create Azure Account <span class="tag required">REQUIRED</span></h2>
+            <p>If you already have an Azure account, skip to Step 2.</p>
+            
+            <div class="substep">
+                <div class="substep-header">1a. Sign up for Azure</div>
+                <div class="url-box"><a href="https://azure.microsoft.com/free" target="_blank">https://azure.microsoft.com/free</a></div>
+                <div class="action">Click <strong>"Start free"</strong></div>
+                <div class="action">Sign in with your Microsoft account (Outlook/Hotmail/Live)</div>
+                <div class="action">Fill in your details — you'll need a credit card (won't be charged)</div>
+                <div class="action">You get <strong>$200 free credit for 30 days</strong></div>
+            </div>
+
+            <div class="tip">If you're a student, go to <strong>https://azure.microsoft.com/free/students</strong> for $100 free credit with NO credit card required.</div>
+            
+            <div class="success">You now have an Azure account with free credits.</div>
+        </div>
+
+        <!-- ==================== STEP 2 ==================== -->
+        <div class="step" id="step2">
+            <h2><span class="step-number">2</span> Create a Resource Group <span class="tag required">REQUIRED</span></h2>
+            <p>A Resource Group is a container for all your Azure resources.</p>
+            
+            <div class="substep">
+                <div class="substep-header">2a. Open Azure Portal</div>
+                <div class="url-box"><a href="https://portal.azure.com" target="_blank">https://portal.azure.com</a></div>
+                <div class="action">Sign in with your Azure account</div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">2b. Create the Resource Group</div>
+                <div class="action">In the search bar at the top, type <strong>"Resource groups"</strong> and click it</div>
+                <div class="action">Click <strong>"+ Create"</strong> button at the top</div>
+                <div class="action"><strong>Subscription</strong>: Select your subscription (e.g., "Azure subscription 1" or "Free Trial")</div>
+                <div class="action"><strong>Resource group name</strong>: Type <strong>rg-conversation-orchestrator</strong></div>
+                <div class="action"><strong>Region</strong>: Select <strong>East US 2</strong></div>
+                <div class="action">Click <strong>"Review + Create"</strong> at the bottom</div>
+                <div class="action">Click <strong>"Create"</strong></div>
+            </div>
+
+            <div class="success">Resource group created. This will hold all your resources.</div>
+        </div>
+
+        <!-- ==================== STEP 3 ==================== -->
+        <div class="step" id="step3">
+            <h2><span class="step-number">3</span> Create Azure AI Services Resource <span class="tag required">REQUIRED</span></h2>
+            <p>This provides the OpenAI models (GPT-4o, GPT-4o-mini, etc.).</p>
+            
+            <div class="substep">
+                <div class="substep-header">3a. Create the AI Services resource</div>
+                <div class="action">In Azure Portal, click <strong>"+ Create a resource"</strong> (top left corner)</div>
+                <div class="action">In the search box, type <strong>"Azure AI services"</strong></div>
+                <div class="action">Click <strong>"Azure AI services"</strong> from the results</div>
+                <div class="action">Click <strong>"Create"</strong></div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">3b. Fill in the details</div>
+                <div class="action"><strong>Subscription</strong>: Select your subscription</div>
+                <div class="action"><strong>Resource group</strong>: Select <strong>rg-conversation-orchestrator</strong></div>
+                <div class="action"><strong>Region</strong>: Select <strong>East US 2</strong></div>
+                <div class="action"><strong>Name</strong>: Type a unique name like <strong>ai-orchestrator-eastus2</strong></div>
+                <div class="action"><strong>Pricing tier</strong>: Select <strong>Standard S0</strong></div>
+                <div class="action">Check the <strong>Responsible AI terms</strong> checkbox</div>
+                <div class="action">Click <strong>"Review + Create"</strong> → then <strong>"Create"</strong></div>
+                <div class="action">Wait for deployment to complete (about 1-2 minutes)</div>
+                <div class="action">Click <strong>"Go to resource"</strong></div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">3c. Copy your Keys and Endpoint</div>
+                <div class="action">In your AI Services resource, click <strong>"Keys and Endpoint"</strong> in the left sidebar</div>
+                <div class="action">Copy <strong>KEY 1</strong> — save it somewhere safe</div>
+                <div class="action">Copy the <strong>Endpoint</strong> URL — save it too</div>
+                <div class="screenshot-placeholder">
+                    You should see something like:<br><br>
+                    <strong>KEY 1:</strong> a1b2c3d4e5f6...<br>
+                    <strong>Endpoint:</strong> https://ai-orchestrator-eastus2.cognitiveservices.azure.com/
+                </div>
+            </div>
+
+            <div class="warning">Save these values! You'll need them in Step 5.</div>
+        </div>
+
+        <!-- ==================== STEP 4 ==================== -->
+        <div class="step" id="step4">
+            <h2><span class="step-number">4</span> Deploy a GPT Model <span class="tag required">REQUIRED</span></h2>
+            <p>This is the <strong>most critical step</strong> — you need to deploy an actual model to use.</p>
+            
+            <div class="substep">
+                <div class="substep-header">4a. Open Azure AI Foundry</div>
+                <div class="url-box"><a href="https://ai.azure.com" target="_blank">https://ai.azure.com</a></div>
+                <div class="action">Sign in → you should see your resource listed</div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">4b. Create a Project (if you don't have one)</div>
+                <div class="action">Click <strong>"+ Create project"</strong> on the home page</div>
+                <div class="action"><strong>Project name</strong>: Type <strong>conversation-orchestrator</strong></div>
+                <div class="action"><strong>Hub</strong>: Select an existing hub OR create a new one:
+                    <ul style="margin: 8px 0 0 20px;">
+                        <li>Hub name: <strong>my-ai-hub</strong></li>
+                        <li>Subscription: Your subscription</li>
+                        <li>Resource group: <strong>rg-conversation-orchestrator</strong></li>
+                        <li>Region: <strong>East US 2</strong></li>
+                        <li>Connect AI Services: Select the AI service you created in Step 3</li>
+                    </ul>
+                </div>
+                <div class="action">Click <strong>"Create"</strong> and wait for it to provision</div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">4c. Deploy the Model</div>
+                <div class="action">In your project, click <strong>"Models + endpoints"</strong> in the left sidebar</div>
+                <div class="action">Click <strong>"+ Deploy model"</strong> → <strong>"Deploy base model"</strong></div>
+                <div class="action">In the model catalog, search for <strong>"gpt-4o-mini"</strong></div>
+                <div class="action">Click on <strong>gpt-4o-mini</strong> → click <strong>"Confirm"</strong></div>
+                <div class="action">On the deployment settings page:
+                    <ul style="margin: 8px 0 0 20px;">
+                        <li><strong>Deployment name</strong>: Leave as <strong>gpt-4o-mini</strong> (or note whatever name you set)</li>
+                        <li><strong>Deployment type</strong>: <strong>Standard</strong></li>
+                        <li><strong>Model version</strong>: Leave as default (latest)</li>
+                        <li><strong>Tokens per Minute Rate Limit</strong>: Set to <strong>10000</strong> (10K)</li>
+                    </ul>
+                </div>
+                <div class="action">Click <strong>"Deploy"</strong></div>
+                <div class="action">Wait for deployment status to show <strong>"Succeeded"</strong></div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">4d. Note Your Deployment Name</div>
+                <div class="action">Go back to <strong>"Models + endpoints"</strong> → <strong>"Deployments"</strong> tab</div>
+                <div class="action">You'll see your deployment listed. The <strong>Name</strong> column is your deployment name</div>
+                <div class="action"><strong>Copy this exact name</strong> — this is what goes into your app config</div>
+                <div class="screenshot-placeholder">
+                    Your deployments list should show:<br><br>
+                    <table style="margin:10px auto;border-collapse:collapse;text-align:left;">
+                        <tr style="border-bottom:2px solid #999;"><th style="padding:6px 20px;">Name</th><th style="padding:6px 20px;">Model</th><th style="padding:6px 20px;">Status</th></tr>
+                        <tr><td style="padding:6px 20px;"><strong>gpt-4o-mini</strong></td><td style="padding:6px 20px;">gpt-4o-mini</td><td style="padding:6px 20px;color:green;">✓ Succeeded</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="warning"><strong>IMPORTANT:</strong> The Deployment Name is NOT always the same as the model name. If you customized it, use the custom name. This was the cause of your previous error!</div>
+            <div class="success">You now have a working AI model deployment.</div>
+        </div>
+
+        <!-- ==================== STEP 5 ==================== -->
+        <div class="step" id="step5">
+            <h2><span class="step-number">5</span> Update Your App Configuration <span class="tag required">REQUIRED</span></h2>
+            <p>Enter your values below and generate the config.</p>
+            
+            <div class="values-form">
+                <label>Azure OpenAI Endpoint (from Step 3c):</label>
+                <input type="text" id="endpoint" placeholder="https://ai-orchestrator-eastus2.cognitiveservices.azure.com" />
+                
+                <label>Azure OpenAI API Key (from Step 3c):</label>
+                <input type="text" id="apikey" placeholder="a1b2c3d4e5f6g7h8i9j0..." />
+                
+                <label>Deployment Name (from Step 4d):</label>
+                <input type="text" id="deployment" value="gpt-4o-mini" placeholder="gpt-4o-mini" />
+                
+                <label>ACS Connection String (from Step 6, or leave empty):</label>
+                <input type="text" id="acs" placeholder="endpoint=https://...;accesskey=..." />
+                
+                <button onclick="generateConfig()">Generate appsettings.json</button>
+                
+                <div id="output">
+                    <p style="margin:10px 0;font-weight:600;color:#0078d4;">Copy this into your appsettings.json:</p>
+                    <pre class="code-box" id="configOutput"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STEP 6 ==================== -->
+        <div class="step optional" id="step6">
+            <h2><span class="step-number">6</span> Create Azure Communication Services <span class="tag optional">OPTIONAL</span></h2>
+            <p>This enables real SMS, WhatsApp, and Voice calling. Skip if you just want the AI chat for now.</p>
+            
+            <div class="substep">
+                <div class="substep-header">6a. Create ACS Resource</div>
+                <div class="action">Go to <a href="https://portal.azure.com" target="_blank">Azure Portal</a></div>
+                <div class="action">Click <strong>"+ Create a resource"</strong></div>
+                <div class="action">Search for <strong>"Communication Services"</strong></div>
+                <div class="action">Click <strong>"Communication Services"</strong> → <strong>"Create"</strong></div>
+                <div class="action"><strong>Resource group</strong>: Select <strong>rg-conversation-orchestrator</strong></div>
+                <div class="action"><strong>Resource name</strong>: Type <strong>acs-orchestrator</strong></div>
+                <div class="action"><strong>Data location</strong>: United States</div>
+                <div class="action">Click <strong>"Review + Create"</strong> → <strong>"Create"</strong></div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">6b. Get Connection String</div>
+                <div class="action">After deployment completes, click <strong>"Go to resource"</strong></div>
+                <div class="action">In the left sidebar, click <strong>"Settings"</strong> → <strong>"Keys"</strong></div>
+                <div class="action">Copy the <strong>"Connection string"</strong> (Primary)</div>
+                <div class="screenshot-placeholder">
+                    You should see:<br><br>
+                    <strong>Connection string:</strong> endpoint=https://acs-orchestrator.communication.azure.com/;accesskey=abc123...
+                </div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">6c. Get a Phone Number (for SMS & Voice)</div>
+                <div class="action">In your ACS resource, go to <strong>"Telephony and SMS"</strong> → <strong>"Phone numbers"</strong></div>
+                <div class="action">Click <strong>"+ Get"</strong></div>
+                <div class="action"><strong>Country</strong>: United States (or your country)</div>
+                <div class="action"><strong>Number type</strong>: Toll-free</div>
+                <div class="action"><strong>Features</strong>: Check both <strong>SMS (Send + Receive)</strong> and <strong>Voice (Make + Receive calls)</strong></div>
+                <div class="action">Click <strong>"Search"</strong> → select a number → click <strong>"Purchase"</strong></div>
+                <div class="action">Your phone number will appear in the list. <strong>Note this number</strong> (e.g., +18001234567)</div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">6d. Set Up WhatsApp Channel (Advanced)</div>
+                <div class="action">In ACS resource, go to <strong>"Channels"</strong> → <strong>"WhatsApp"</strong></div>
+                <div class="action">You need a <strong>Meta Business account</strong> — go to <a href="https://business.facebook.com" target="_blank">business.facebook.com</a> to set one up</div>
+                <div class="action">Follow the wizard to connect your WhatsApp Business number</div>
+                <div class="action">This involves verifying your business and phone number with Meta</div>
+                <div class="tip">WhatsApp setup is more complex. You can skip this and test with the web chat + SMS first.</div>
+            </div>
+        </div>
+
+        <!-- ==================== STEP 7 ==================== -->
+        <div class="step" id="step7">
+            <h2><span class="step-number">7</span> Run & Test Your Application <span class="tag required">REQUIRED</span></h2>
+            
+            <div class="substep">
+                <div class="substep-header">7a. Update appsettings.json</div>
+                <div class="action">Open your project in VS Code</div>
+                <div class="action">Open <strong>appsettings.json</strong></div>
+                <div class="action">Replace the placeholder values with your real values from Steps 3-6</div>
+                <div class="action">Use the config generator in Step 5 above if needed</div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">7b. Build and Run</div>
+                <div class="code-box"><span class="code-comment"># Open terminal in VS Code (Ctrl + `)</span>
+cd ConversationOrchestrator
+dotnet build
+dotnet run</div>
+                <div class="action">You should see: <strong>"Now listening on: http://localhost:5281"</strong></div>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">7c. Test in Browser</div>
+                <div class="url-box"><a href="http://localhost:5281" target="_blank">http://localhost:5281</a></div>
+                <div class="action">You'll see the Chat UI. Try these messages:</div>
+                <ul style="margin: 8px 0 0 20px; list-style: disc;">
+                    <li><strong>"Hello, what can you do?"</strong> → AI responds with capabilities</li>
+                    <li><strong>"Switch to SMS"</strong> → Channel switches to SMS, AI acknowledges</li>
+                    <li><strong>"Switch to WhatsApp"</strong> → Channel switches to WhatsApp</li>
+                    <li><strong>"Call me"</strong> → Channel switches to Voice</li>
+                    <li><strong>"Tell me about conversation orchestration"</strong> → AI explains the concept</li>
+                </ul>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">7d. Verify Channel Continuity</div>
+                <div class="action">Send a few messages on Web Chat</div>
+                <div class="action">Say <strong>"Switch to SMS"</strong> — notice the channel tab changes automatically</div>
+                <div class="action">Continue chatting — the AI <strong>remembers your previous conversation</strong></div>
+                <div class="action">This demonstrates <strong>conversation continuity across channels</strong></div>
+            </div>
+
+            <div class="success"><strong>Congratulations!</strong> Your Conversation Orchestrator is working with Azure AI Foundry!</div>
+        </div>
+
+        <!-- ==================== CHECKLIST ==================== -->
+        <div class="step" id="checklist">
+            <h2><span class="step-number">✓</span> Final Checklist</h2>
+            <p>Check off each item as you complete it:</p>
+            <ul class="checklist">
+                <li><input type="checkbox" /> Azure account created</li>
+                <li><input type="checkbox" /> Resource group <strong>rg-conversation-orchestrator</strong> created</li>
+                <li><input type="checkbox" /> Azure AI Services resource created in East US 2</li>
+                <li><input type="checkbox" /> Copied Endpoint URL</li>
+                <li><input type="checkbox" /> Copied API Key</li>
+                <li><input type="checkbox" /> Opened Azure AI Foundry (ai.azure.com)</li>
+                <li><input type="checkbox" /> Created a project</li>
+                <li><input type="checkbox" /> Deployed <strong>gpt-4o-mini</strong> model</li>
+                <li><input type="checkbox" /> Noted the Deployment Name</li>
+                <li><input type="checkbox" /> Updated appsettings.json with Endpoint, Key, and Deployment Name</li>
+                <li><input type="checkbox" /> Ran <code>dotnet build</code> successfully</li>
+                <li><input type="checkbox" /> Ran <code>dotnet run</code> successfully</li>
+                <li><input type="checkbox" /> Tested chat at http://localhost:5281</li>
+                <li><input type="checkbox" /> (Optional) Created Azure Communication Services</li>
+                <li><input type="checkbox" /> (Optional) Got a phone number for SMS/Voice</li>
+                <li><input type="checkbox" /> (Optional) Set up WhatsApp channel</li>
+            </ul>
+        </div>
+
+        <!-- ==================== TROUBLESHOOTING ==================== -->
+        <div class="step" id="troubleshooting">
+            <h2><span class="step-number">?</span> Troubleshooting Common Errors</h2>
+            
+            <div class="substep">
+                <div class="substep-header">Error: "DeploymentNotFound"</div>
+                <p><strong>Cause:</strong> The deployment name in appsettings.json doesn't match any deployment in your Azure resource.</p>
+                <p><strong>Fix:</strong> Go to <strong>ai.azure.com → your project → Models + endpoints → Deployments</strong>. Copy the exact deployment name and put it in appsettings.json under <code>"DeploymentName"</code>.</p>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">Error: "401 Unauthorized"</div>
+                <p><strong>Cause:</strong> Wrong API key or endpoint.</p>
+                <p><strong>Fix:</strong> Go to <strong>Azure Portal → your AI Services resource → Keys and Endpoint</strong>. Re-copy KEY 1 and the Endpoint.</p>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">Error: "429 Too Many Requests"</div>
+                <p><strong>Cause:</strong> You've exceeded the rate limit.</p>
+                <p><strong>Fix:</strong> Go to <strong>ai.azure.com → Deployments → click your deployment → increase the Tokens per Minute rate limit</strong>.</p>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">Error: "Region not available"</div>
+                <p><strong>Cause:</strong> Some models aren't available in all regions.</p>
+                <p><strong>Fix:</strong> Try creating your AI Services resource in <strong>Sweden Central</strong> or <strong>East US</strong> instead.</p>
+            </div>
+
+            <div class="substep">
+                <div class="substep-header">Chat says "Sorry, I encountered an error"</div>
+                <p><strong>Fix:</strong> Check the terminal running <code>dotnet run</code> for the actual error message. It will tell you exactly what went wrong.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function generateConfig() {
+            const endpoint = document.getElementById('endpoint').value || 'https://YOUR-ENDPOINT.cognitiveservices.azure.com';
+            const apikey = document.getElementById('apikey').value || 'YOUR-API-KEY';
+            const deployment = document.getElementById('deployment').value || 'gpt-4o-mini';
+            const acs = document.getElementById('acs').value || 'endpoint=https://your-acs-resource.communication.azure.com/;accesskey=your-access-key';
+
+            const config = `{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "AzureCommunicationServices": {
+    "ConnectionString": "${acs}"
+  },
+  "AzureOpenAI": {
+    "Endpoint": "${endpoint}",
+    "ApiKey": "${apikey}",
+    "DeploymentName": "${deployment}"
+  }
+}`;
+            document.getElementById('configOutput').textContent = config;
+            document.getElementById('output').style.display = 'block';
+        }
+
+        // Progress tracking
+        const checkboxes = document.querySelectorAll('.checklist input[type="checkbox"]');
+        checkboxes.forEach(cb => {
+            cb.addEventListener('change', () => {
+                const checked = document.querySelectorAll('.checklist input:checked').length;
+                const total = checkboxes.length;
+                document.getElementById('progress').style.width = (checked / total * 100) + '%';
+            });
+        });
+    </script>
+</body>
+</html>

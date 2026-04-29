@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MTN AI Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0a0a0a; color: #e0e0e0; height: 100vh; display: flex; }
+
+        /* === AUTH SCREEN === */
+        .auth-overlay { position: fixed; inset: 0; background: #0a0a0a; z-index: 500; display: flex; align-items: center; justify-content: center; }
+        .auth-overlay.hidden { display: none; }
+        .auth-box { background: #111; border: 1px solid #222; border-radius: 16px; padding: 32px; width: 90%; max-width: 400px; }
+        .auth-logo { text-align: center; margin-bottom: 20px; }
+        .auth-logo .mtn-big { font-size: 36px; font-weight: 900; color: #ffcc00; letter-spacing: 4px; }
+        .auth-logo p { color: #888; font-size: 13px; margin-top: 4px; }
+        .auth-tabs { display: flex; gap: 4px; margin-bottom: 20px; background: #0a0a0a; border-radius: 8px; padding: 3px; }
+        .auth-tab { flex: 1; padding: 8px; border: none; background: transparent; color: #888; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 6px; transition: all 0.2s; }
+        .auth-tab.active { background: #ffcc00; color: #000; }
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+        .auth-field { margin-bottom: 14px; }
+        .auth-field label { display: block; font-size: 11px; color: #888; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .auth-field input { width: 100%; padding: 10px 14px; background: #0a0a0a; border: 1px solid #333; border-radius: 8px; color: #e0e0e0; font-size: 14px; outline: none; transition: border-color 0.2s; }
+        .auth-field input:focus { border-color: #ffcc00; }
+        .auth-field input::placeholder { color: #444; }
+        .auth-submit { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #ffcc00; color: #000; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+        .auth-submit:hover { background: #e6b800; }
+        .auth-submit:disabled { background: #333; color: #666; cursor: not-allowed; }
+        .auth-error { color: #ff4444; font-size: 12px; margin-bottom: 10px; display: none; text-align: center; padding: 8px; background: rgba(255,68,68,0.1); border-radius: 6px; }
+        .auth-error.visible { display: block; }
+        .auth-success { color: #4ade80; font-size: 12px; margin-bottom: 10px; display: none; text-align: center; padding: 8px; background: rgba(74,222,128,0.1); border-radius: 6px; }
+        .auth-success.visible { display: block; }
+        .auth-footer { text-align: center; margin-top: 16px; font-size: 11px; color: #555; }
+
+        /* Sidebar */
+        .sidebar { width: 280px; background: #111; border-right: 1px solid #222; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-header { padding: 14px 16px; border-bottom: 1px solid #222; }
+        .sidebar-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .mtn-logo { background: #ffcc00; color: #000; font-weight: 900; font-size: 14px; padding: 5px 10px; border-radius: 6px; letter-spacing: 2px; }
+        .sidebar-brand span { color: #fff; font-size: 14px; font-weight: 600; }
+        .new-chat-btn { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333; background: transparent; color: #e0e0e0; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+        .new-chat-btn:hover { background: #1a1a00; border-color: #ffcc00; color: #ffcc00; }
+        .session-list { flex: 1; overflow-y: auto; padding: 8px; }
+        .session-item { padding: 10px 12px; border-radius: 8px; cursor: pointer; margin-bottom: 2px; font-size: 13px; color: #aaa; transition: all 0.15s; display: flex; justify-content: space-between; align-items: center; position: relative; }
+        .session-item:hover { background: #1a1a1a; color: #fff; }
+        .session-item.active { background: #1a1a00; color: #ffcc00; border: 1px solid #332200; }
+        .session-item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .session-item .meta { font-size: 9px; color: #555; }
+        .session-item.active .meta { color: #997700; }
+        .session-item .del-btn { display: none; background: none; border: none; color: #ff4444; cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
+        .session-item:hover .del-btn { display: block; }
+        .session-item .del-btn:hover { background: rgba(255,68,68,0.15); }
+        .sidebar-footer { padding: 10px 16px; border-top: 1px solid #222; font-size: 10px; color: #555; }
+        .sidebar-footer a { color: #ffcc00; text-decoration: none; }
+        .user-info-bar { padding: 8px 16px; border-top: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+        .user-info-bar .user-name { font-size: 11px; color: #ffcc00; font-weight: 600; }
+        .user-info-bar .user-phone { font-size: 9px; color: #666; font-family: 'Consolas', monospace; }
+        .user-actions { display: flex; gap: 4px; }
+        .user-action-btn { background: none; border: 1px solid #333; color: #888; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-size: 10px; transition: all 0.2s; }
+        .user-action-btn:hover { border-color: #ffcc00; color: #ffcc00; }
+        .user-action-btn.danger { color: #ff4444; border-color: #441111; }
+        .user-action-btn.danger:hover { border-color: #ff4444; background: rgba(255,68,68,0.1); }
+
+        /* Main chat area */
+        .main { flex: 1; display: flex; flex-direction: column; }
+        .chat-header { background: #111; padding: 10px 24px; border-bottom: 1px solid #222; display: flex; align-items: center; justify-content: space-between; }
+        .chat-header .title-area { display: flex; align-items: center; gap: 10px; }
+        .chat-header h2 { font-size: 15px; color: #fff; font-weight: 600; }
+        .chat-header .session-id { font-size: 10px; color: #555; font-family: 'Consolas', monospace; }
+        .header-actions { display: flex; gap: 8px; align-items: center; }
+        .header-btn { padding: 5px 12px; border-radius: 6px; border: 1px solid #333; background: transparent; color: #aaa; cursor: pointer; font-size: 11px; transition: all 0.2s; }
+        .header-btn:hover { border-color: #ffcc00; color: #ffcc00; }
+        .header-btn.active { border-color: #ffcc00; color: #ffcc00; background: rgba(255,204,0,0.1); }
+        .channel-pills { display: flex; gap: 4px; }
+        .channel-pill { padding: 3px 10px; border-radius: 12px; border: 1px solid #333; background: transparent; color: #888; cursor: pointer; font-size: 10px; transition: all 0.15s; }
+        .channel-pill:hover { border-color: #ffcc00; color: #ffcc00; }
+        .channel-pill.active { background: #ffcc00; color: #000; border-color: #ffcc00; font-weight: 600; }
+
+        .chat-area { flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
+
+        /* Welcome screen */
+        .welcome { text-align: center; margin: auto; max-width: 600px; }
+        .welcome .mtn-big { font-size: 40px; font-weight: 900; color: #ffcc00; letter-spacing: 4px; margin-bottom: 8px; }
+        .welcome h2 { font-size: 20px; color: #fff; margin-bottom: 6px; }
+        .welcome p { font-size: 13px; color: #888; margin-bottom: 20px; }
+        .welcome-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; }
+        .welcome-card { padding: 12px 14px; border-radius: 10px; border: 1px solid #222; background: #111; cursor: pointer; transition: all 0.2s; }
+        .welcome-card:hover { border-color: #ffcc00; background: #1a1a00; }
+        .welcome-card .card-icon { font-size: 18px; margin-bottom: 4px; }
+        .welcome-card .card-title { font-size: 12px; font-weight: 600; color: #fff; }
+        .welcome-card .card-desc { font-size: 11px; color: #888; margin-top: 2px; }
+
+        /* Messages */
+        .message { max-width: 80%; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.6; animation: fadeIn 0.3s ease; position: relative; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+        .message.user { align-self: flex-end; background: #ffcc00; color: #000; border-bottom-right-radius: 4px; }
+        .message.bot { align-self: flex-start; background: #1a1a1a; color: #e0e0e0; border-bottom-left-radius: 4px; border: 1px solid #222; }
+        .message.system { align-self: center; background: transparent; color: #555; font-size: 11px; font-style: italic; }
+        .message .meta { font-size: 10px; color: #666; margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+        .message.user .meta { color: #665500; }
+        .voice-badge { background: rgba(255,204,0,0.15); color: #ffcc00; padding: 1px 6px; border-radius: 3px; font-size: 9px; }
+        .message.user .voice-badge { background: rgba(0,0,0,0.1); color: #333; }
+        .speak-btn { background: none; border: 1px solid #333; color: #666; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 10px; transition: all 0.15s; }
+        .speak-btn:hover { border-color: #ffcc00; color: #ffcc00; }
+        .speak-btn.speaking { border-color: #ffcc00; color: #ffcc00; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+        .typing { align-self: flex-start; padding: 12px 16px; background: #1a1a1a; border-radius: 16px; border: 1px solid #222; display: none; }
+        .typing span { display: inline-block; width: 7px; height: 7px; background: #ffcc00; border-radius: 50%; margin: 0 2px; animation: bounce 1.4s infinite ease-in-out; }
+        .typing span:nth-child(2) { animation-delay: 0.2s; }
+        .typing span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce { 0%,80%,100% { transform:scale(0); } 40% { transform:scale(1); } }
+
+        .voice-status { text-align: center; padding: 10px 16px; font-size: 13px; color: #ffcc00; background: rgba(255,204,0,0.08); display: none; border-bottom: 1px solid #222; font-weight: 500; letter-spacing: 0.2px; }
+        .voice-status.visible { display: block; }
+        .voice-status.recording-active { background: rgba(255,0,0,0.08); color: #ff6b6b; animation: statusPulse 1.5s infinite; }
+        @keyframes statusPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.7; } }
+        .input-area textarea.voice-active { border-color: #ff4444; box-shadow: 0 0 12px rgba(255,68,68,0.3); background: #1f1a1a; }
+        .proceed-btn { display: none; width: 100%; padding: 12px; background: linear-gradient(135deg, #ffcc00, #e6b800); color: #000; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; text-align: center; letter-spacing: 0.5px; transition: all 0.2s; margin-top: 4px; }
+        .proceed-btn.visible { display: block; animation: fadeSlideUp 0.3s ease; }
+        .proceed-btn:hover { background: linear-gradient(135deg, #e6b800, #d4a800); transform: translateY(-1px); }
+        @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .phone-bar { background: #111; padding: 6px 24px; border-bottom: 1px solid #222; display: none; align-items: center; gap: 8px; font-size: 12px; }
+        .phone-bar.visible { display: flex; }
+        .phone-bar label { color: #888; }
+        .phone-bar input { background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 5px 10px; color: #ffcc00; font-family: 'Consolas', monospace; font-size: 12px; width: 180px; outline: none; }
+        .phone-bar input:focus { border-color: #ffcc00; }
+        .phone-bar .phone-hint { color: #555; font-size: 10px; }
+        .sms-status { font-size: 10px; padding: 2px 8px; border-radius: 3px; margin-left: 4px; }
+        .sms-status.sent { background: rgba(74,222,128,0.15); color: #4ade80; }
+        .sms-status.failed { background: rgba(255,68,68,0.15); color: #ff4444; }
+
+        .input-area { background: #111; padding: 14px 24px; border-top: 1px solid #222; display: flex; gap: 8px; align-items: flex-end; }
+        .input-area textarea { flex: 1; background: #1a1a1a; border: 1px solid #222; border-radius: 12px; padding: 12px 16px; color: #e0e0e0; font-family: inherit; font-size: 14px; resize: none; max-height: 120px; outline: none; }
+        .input-area textarea:focus { border-color: #ffcc00; }
+        .input-area textarea::placeholder { color: #555; }
+        .voice-btn { width: 44px; height: 44px; border-radius: 12px; border: 2px solid #ffcc00; background: transparent; color: #ffcc00; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px; transition: all 0.2s; }
+        .voice-btn:hover { background: rgba(255,204,0,0.1); }
+        .voice-btn.recording { background: #ff0000; border-color: #ff0000; color: #fff; animation: recPulse 1s infinite; }
+        @keyframes recPulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.08); } }
+        .send-btn { width: 44px; height: 44px; border-radius: 12px; border: none; background: #ffcc00; color: #000; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 700; }
+        .send-btn:hover { background: #e6b800; }
+        .send-btn:disabled { background: #222; color: #444; cursor: not-allowed; }
+
+        /* Language Bar */
+        .lang-bar { background: #111; padding: 6px 24px; border-bottom: 1px solid #222; display: flex; align-items: center; gap: 10px; font-size: 11px; }
+        .lang-bar label { color: #888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .lang-bar select { background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 4px 8px; color: #ffcc00; font-size: 11px; outline: none; max-width: 160px; }
+        .lang-bar select:focus { border-color: #ffcc00; }
+        .lang-bar .lang-info { color: #555; font-size: 10px; margin-left: auto; }
+        .translate-btn { background: none; border: 1px solid #333; color: #4fc1ff; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 10px; transition: all 0.15s; margin-left: 4px; }
+        .translate-btn:hover { border-color: #4fc1ff; background: rgba(79,193,255,0.1); }
+        .translate-btn.loading { opacity: 0.5; pointer-events: none; }
+        .translated-text { margin-top: 6px; padding: 6px 10px; background: rgba(79,193,255,0.06); border-left: 2px solid #4fc1ff; border-radius: 4px; font-size: 12px; color: #8cc8ff; }
+        .translated-text .lang-label { font-size: 9px; color: #4fc1ff; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+
+        .sidebar-toggle { display: none; background: none; border: 1px solid #333; color: #aaa; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: -280px; top: 0; bottom: 0; z-index: 100; transition: left 0.3s; }
+            .sidebar.open { left: 0; }
+            .sidebar-toggle { display: block; }
+            .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
+            .sidebar-overlay.visible { display: block; }
+        }
+
+        /* Confirm dialog */
+        .confirm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300; display: none; align-items: center; justify-content: center; }
+        .confirm-overlay.visible { display: flex; }
+        .confirm-box { background: #111; border: 1px solid #332200; border-radius: 12px; padding: 24px; max-width: 380px; text-align: center; }
+        .confirm-box h4 { color: #ffcc00; margin-bottom: 8px; font-size: 14px; }
+        .confirm-box p { color: #888; font-size: 12px; margin-bottom: 16px; }
+        .confirm-btns { display: flex; gap: 8px; justify-content: center; }
+        .confirm-btns button { padding: 8px 20px; border-radius: 6px; border: 1px solid #333; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s; }
+        .confirm-cancel { background: transparent; color: #aaa; }
+        .confirm-cancel:hover { border-color: #ffcc00; color: #fff; }
+        .confirm-danger { background: #ff4444; color: #fff; border-color: #ff4444; }
+        .confirm-danger:hover { background: #cc0000; }
+    </style>
+</head>
+<body>
+    <!-- AUTH SCREEN -->
+    <div class="auth-overlay" id="authOverlay">
+        <div class="auth-box">
+            <div class="auth-logo">
+                <div class="mtn-big">MTN</div>
+                <p>AI Assistant &mdash; Sign in to continue</p>
+            </div>
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+                <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+            </div>
+            <div class="auth-error" id="authError"></div>
+            <div class="auth-success" id="authSuccess"></div>
+
+            <!-- Login Form -->
+            <form class="auth-form active" id="loginForm" onsubmit="return handleLogin(event)">
+                <div class="auth-field">
+                    <label>Phone Number</label>
+                    <input type="tel" id="loginPhone" placeholder="08012345678" required />
+                </div>
+                <div class="auth-field">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="Your password" required />
+                </div>
+                <button type="submit" class="auth-submit" id="loginBtn">Sign In</button>
+            </form>
+
+            <!-- Register Form -->
+            <form class="auth-form" id="registerForm" onsubmit="return handleRegister(event)">
+                <div class="auth-field">
+                    <label>Full Name</label>
+                    <input type="text" id="regName" placeholder="John Doe" required />
+                </div>
+                <div class="auth-field">
+                    <label>Phone Number</label>
+                    <input type="tel" id="regPhone" placeholder="08012345678" required />
+                </div>
+                <div class="auth-field">
+                    <label>Password</label>
+                    <input type="password" id="regPassword" placeholder="Min 4 characters" required minlength="4" />
+                </div>
+                <button type="submit" class="auth-submit" id="regBtn">Create Account</button>
+            </form>
+
+            <div class="auth-footer">
+                Powered by Azure AI Foundry &middot; MTN Everywhere You Go
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM DIALOG -->
+    <div class="confirm-overlay" id="confirmOverlay">
+        <div class="confirm-box">
+            <h4 id="confirmTitle">Confirm</h4>
+            <p id="confirmMsg">Are you sure?</p>
+            <div class="confirm-btns">
+                <button class="confirm-cancel" onclick="closeConfirm()">Cancel</button>
+                <button class="confirm-danger" id="confirmAction" onclick="closeConfirm()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand">
+                <div class="mtn-logo">MTN</div>
+                <span>AI Assistant</span>
+            </div>
+            <button class="new-chat-btn" onclick="newSession()">+ New Chat</button>
+        </div>
+        <div class="session-list" id="sessionList">
+            <div style="text-align:center;padding:30px;color:#444;font-size:12px;">No sessions yet</div>
+        </div>
+        <div class="user-info-bar" id="userInfoBar">
+            <div>
+                <div class="user-name" id="userNameDisplay">Guest</div>
+                <div class="user-phone" id="userPhoneDisplay"></div>
+            </div>
+            <div class="user-actions">
+                <button class="user-action-btn danger" onclick="confirmClearAll()" title="Clear all history">&#x1F5D1;</button>
+                <button class="user-action-btn" onclick="handleLogout()" title="Logout">&#x23FB;</button>
+            </div>
+        </div>
+        <div class="sidebar-footer">
+            <a href="/admin.html">Admin Dashboard</a> &middot; Powered by Azure AI Foundry
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="chat-header">
+            <div class="title-area">
+                <button class="sidebar-toggle" onclick="toggleSidebar()">&#9776;</button>
+                <div>
+                    <h2 id="chatTitle">MTN AI Assistant</h2>
+                    <div class="session-id" id="sessionIdDisplay"></div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="channel-pills">
+                    <button class="channel-pill active" data-channel="web" onclick="switchChannel(this)">Web</button>
+                    <button class="channel-pill" data-channel="sms" onclick="switchChannel(this)">SMS</button>
+                    <button class="channel-pill" data-channel="whatsapp" onclick="switchChannel(this)">WhatsApp</button>
+                    <button class="channel-pill" data-channel="voice" onclick="switchChannel(this)">Voice</button>
+                </div>
+                <button class="header-btn active" id="autoSpeakBtn" onclick="toggleAutoSpeak()">&#x1F50A; Voice</button>
+            </div>
+        </div>
+
+        <div class="lang-bar">
+            <label>&#x1F310; Language:</label>
+            <select id="sttLangSelect" title="Speech recognition language">
+                <option value="en-NG">English (Nigeria)</option>
+                <option value="en-US">English (US)</option>
+                <option value="en-GB">English (UK)</option>
+                <option value="fr-FR">French</option>
+                <option value="es-ES">Spanish</option>
+                <option value="pt-BR">Portuguese</option>
+                <option value="ar-SA">Arabic</option>
+                <option value="yo-NG">Yoruba</option>
+                <option value="ha-NG">Hausa</option>
+                <option value="ig-NG">Igbo</option>
+                <option value="sw-KE">Swahili</option>
+                <option value="zh-CN">Chinese</option>
+                <option value="hi-IN">Hindi</option>
+                <option value="de-DE">German</option>
+            </select>
+            <label>&#x1F4DD; Translate to:</label>
+            <select id="translateLang">
+                <option value="">Off</option>
+                <option value="en">English</option>
+                <option value="fr">French</option>
+                <option value="es">Spanish</option>
+                <option value="pt">Portuguese</option>
+                <option value="ar">Arabic</option>
+                <option value="yo">Yoruba</option>
+                <option value="ha">Hausa</option>
+                <option value="ig">Igbo</option>
+                <option value="sw">Swahili</option>
+                <option value="zh-Hans">Chinese</option>
+                <option value="hi">Hindi</option>
+                <option value="de">German</option>
+                <option value="pcm">Nigerian Pidgin</option>
+            </select>
+            <span class="lang-info" id="langInfo">&#x2705; Voice + Translator active</span>
+        </div>
+
+        <div class="voice-status" id="voiceStatus"></div>
+        <div class="phone-bar" id="phoneBar">
+            <label>&#x1F4F1; SMS to:</label>
+            <input type="tel" id="phoneInput" placeholder="+2348012345678" />
+            <span class="phone-hint">Enter recipient's number to send real SMS</span>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="welcome" id="welcome">
+                <div class="mtn-big">MTN</div>
+                <h2>How can I help you today?</h2>
+                <p>I'm your MTN AI Assistant. Ask me about data plans, airtime, SIM issues, network problems, MTN MoMo, billing, and more.</p>
+                <div class="welcome-grid">
+                    <div class="welcome-card" onclick="sendQuick('What MTN data plans are available? Show me the best monthly bundles.')">
+                        <div class="card-icon">&#x1F4F6;</div>
+                        <div class="card-title">Data Plans</div>
+                        <div class="card-desc">Browse MTN data bundles &amp; prices</div>
+                    </div>
+                    <div class="welcome-card" onclick="sendQuick('How do I check my MTN airtime and data balance?')">
+                        <div class="card-icon">&#x1F4B0;</div>
+                        <div class="card-title">Check Balance</div>
+                        <div class="card-desc">Airtime &amp; data balance codes</div>
+                    </div>
+                    <div class="welcome-card" onclick="sendQuick('How do I link my NIN to my MTN SIM card?')">
+                        <div class="card-icon">&#x1F4F1;</div>
+                        <div class="card-title">NIN Linking</div>
+                        <div class="card-desc">Link NIN to your MTN number</div>
+                    </div>
+                    <div class="welcome-card" onclick="sendQuick('My MTN network is very slow, how can I fix it?')">
+                        <div class="card-icon">&#x1F4E1;</div>
+                        <div class="card-title">Network Issues</div>
+                        <div class="card-desc">Troubleshoot signal &amp; data problems</div>
+                    </div>
+                    <div class="welcome-card" onclick="sendQuick('How do I transfer airtime to another MTN number?')">
+                        <div class="card-icon">&#x1F4E8;</div>
+                        <div class="card-title">Share Airtime</div>
+                        <div class="card-desc">Transfer airtime to family &amp; friends</div>
+                    </div>
+                    <div class="welcome-card" onclick="sendQuick('Tell me about MTN MoMo mobile money and how to register')">
+                        <div class="card-icon">&#x1F4B3;</div>
+                        <div class="card-title">MTN MoMo</div>
+                        <div class="card-desc">Mobile money, payments &amp; transfers</div>
+                    </div>
+                    <div class="welcome-card" onclick="sendQuick('How do I activate roaming on my MTN line?')">
+                        <div class="card-icon">&#x2708;&#xFE0F;</div>
+                        <div class="card-title">Roaming</div>
+                        <div class="card-desc">International roaming setup</div>
+                    </div>
+                    <div class="welcome-card" onclick="sendQuick('How do I do a SIM swap for my MTN line?')">
+                        <div class="card-icon">&#x1F504;</div>
+                        <div class="card-title">SIM Swap</div>
+                        <div class="card-desc">Replace lost or damaged SIM</div>
+                    </div>
+                </div>
+            </div>
+            <div class="typing" id="typing"><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="input-area">
+            <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="Hold Space or click to speak">&#x1F3A4;</button>
+            <textarea id="msgInput" placeholder="Ask MTN AI anything... or tap the mic to speak" rows="1"></textarea>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
+            </button>
+        </div>
+        <div style="padding: 0 24px 8px 24px; background: #111;">
+            <button class="proceed-btn" id="proceedBtn" onclick="proceedWithVoiceText()">&#x27A4; Proceed to AI</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== AUTH STATE =====
+        var userId = localStorage.getItem('mtn_user_id');
+        var userName = localStorage.getItem('mtn_user_name');
+        var userPhone = localStorage.getItem('mtn_user_phone');
+        var conversationId = null;
+        var currentChannel = 'web';
+        var autoSpeak = true;
+        var isRecording = false;
+        var recognition = null;
+        var sessions = [];
+        var confirmCallback = null;
+
+        var chatArea = document.getElementById('chatArea');
+        var msgInput = document.getElementById('msgInput');
+        var sendBtn = document.getElementById('sendBtn');
+        var voiceBtn = document.getElementById('voiceBtn');
+        var typing = document.getElementById('typing');
+        var welcome = document.getElementById('welcome');
+        var voiceStatus = document.getElementById('voiceStatus');
+
+        // ===== AUTH FUNCTIONS =====
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(function(t) { t.classList.remove('active'); });
+            document.querySelectorAll('.auth-form').forEach(function(f) { f.classList.remove('active'); });
+            document.getElementById(tab + 'Form').classList.add('active');
+            document.querySelector('.auth-tab[onclick*="' + tab + '"]').classList.add('active');
+            document.getElementById('authError').classList.remove('visible');
+            document.getElementById('authSuccess').classList.remove('visible');
+        }
+
+        function showAuthError(msg) {
+            var el = document.getElementById('authError');
+            el.textContent = msg;
+            el.classList.add('visible');
+            document.getElementById('authSuccess').classList.remove('visible');
+        }
+
+        function showAuthSuccess(msg) {
+            var el = document.getElementById('authSuccess');
+            el.textContent = msg;
+            el.classList.add('visible');
+            document.getElementById('authError').classList.remove('visible');
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            var name = document.getElementById('regName').value.trim();
+            var phone = document.getElementById('regPhone').value.trim();
+            var password = document.getElementById('regPassword').value;
+            document.getElementById('regBtn').disabled = true;
+
+            try {
+                var res = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name, phone: phone, password: password })
+                });
+                var data = await res.json();
+                if (!res.ok) { showAuthError(data.error || 'Registration failed'); return; }
+
+                showAuthSuccess('Account created! Logging you in...');
+                setTimeout(function() { loginUser(data); }, 800);
+            } catch (err) {
+                showAuthError('Network error. Please try again.');
+            } finally {
+                document.getElementById('regBtn').disabled = false;
+            }
+            return false;
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            var phone = document.getElementById('loginPhone').value.trim();
+            var password = document.getElementById('loginPassword').value;
+            document.getElementById('loginBtn').disabled = true;
+
+            try {
+                var res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: phone, password: password })
+                });
+                var data = await res.json();
+                if (!res.ok) { showAuthError(data.error || 'Login failed'); return; }
+
+                loginUser(data);
+            } catch (err) {
+                showAuthError('Network error. Please try again.');
+            } finally {
+                document.getElementById('loginBtn').disabled = false;
+            }
+            return false;
+        }
+
+        function loginUser(data) {
+            userId = data.id;
+            userName = data.name;
+            userPhone = data.phone;
+            localStorage.setItem('mtn_user_id', userId);
+            localStorage.setItem('mtn_user_name', userName);
+            localStorage.setItem('mtn_user_phone', userPhone);
+            document.getElementById('authOverlay').classList.add('hidden');
+            initChat();
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('mtn_user_id');
+            localStorage.removeItem('mtn_user_name');
+            localStorage.removeItem('mtn_user_phone');
+            userId = null; userName = null; userPhone = null;
+            conversationId = null;
+            document.getElementById('authOverlay').classList.remove('hidden');
+            document.getElementById('loginPhone').value = '';
+            document.getElementById('loginPassword').value = '';
+            switchAuthTab('login');
+        }
+
+        // ===== INIT =====
+        function initChat() {
+            document.getElementById('userNameDisplay').textContent = userName || 'Customer';
+            document.getElementById('userPhoneDisplay').textContent = userPhone || '';
+            document.getElementById('autoSpeakBtn').classList.toggle('active', autoSpeak);
+            loadSessions();
+        }
+
+        // Check if already logged in
+        if (userId && userName) {
+            document.getElementById('authOverlay').classList.add('hidden');
+            initChat();
+        }
+
+        // ===== CONFIRM DIALOG =====
+        function showConfirm(title, msg, btnText, callback) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMsg').textContent = msg;
+            document.getElementById('confirmAction').textContent = btnText;
+            confirmCallback = callback;
+            document.getElementById('confirmAction').onclick = function() { closeConfirm(); if (confirmCallback) confirmCallback(); };
+            document.getElementById('confirmOverlay').classList.add('visible');
+        }
+        function closeConfirm() {
+            document.getElementById('confirmOverlay').classList.remove('visible');
+            confirmCallback = null;
+        }
+
+        // ===== SPEECH-TO-TEXT (Raw PCM → WAV → Server API) =====
+        var voiceInputUsed = false;
+        var proceedBtn = document.getElementById('proceedBtn');
+        var recordingInterval = null;
+        var recordingSeconds = 0;
+        var audioContext = null;
+        var audioStream = null;
+        var audioProcessor = null;
+        var rawPcmData = [];
+
+        function isSttSupported() {
+            return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext);
+        }
+
+        function toggleVoice() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                if (!isSttSupported()) return alert('Voice not supported in this browser. Use Chrome, Edge, or Firefox.');
+                startRecording();
+            }
+        }
+
+        // Encode raw PCM float samples to WAV Blob
+        function encodeWav(samples, sampleRate) {
+            var numChannels = 1;
+            var bitsPerSample = 16;
+            var byteRate = sampleRate * numChannels * bitsPerSample / 8;
+            var blockAlign = numChannels * bitsPerSample / 8;
+            var dataLength = samples.length * 2; // 16-bit = 2 bytes per sample
+            var buffer = new ArrayBuffer(44 + dataLength);
+            var view = new DataView(buffer);
+
+            // WAV header
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + dataLength, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true); // chunk size
+            view.setUint16(20, 1, true);  // PCM format
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitsPerSample, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, dataLength, true);
+
+            // Convert float32 samples to int16
+            var offset = 44;
+            for (var i = 0; i < samples.length; i++) {
+                var s = Math.max(-1, Math.min(1, samples[i]));
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                offset += 2;
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (var i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        async function startRecording() {
+            if (isRecording) return;
+            voiceInputUsed = true;
+            proceedBtn.classList.remove('visible');
+            var sttLang = document.getElementById('sttLangSelect').value;
+
+            try {
+                voiceStatus.textContent = '\uD83C\uDFA4 Requesting microphone access...';
+                voiceStatus.classList.add('visible', 'recording-active');
+
+                audioStream = await navigator.mediaDevices.getUserMedia({
+                    audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true, noiseSuppression: true }
+                });
+
+                audioContext = new AudioContext({ sampleRate: 16000 });
+                var source = audioContext.createMediaStreamSource(audioStream);
+
+                // Use ScriptProcessorNode to capture raw PCM (widely supported)
+                audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+                rawPcmData = [];
+                recordingSeconds = 0;
+
+                audioProcessor.onaudioprocess = function(e) {
+                    if (!isRecording) return;
+                    var channelData = e.inputBuffer.getChannelData(0);
+                    rawPcmData.push(new Float32Array(channelData));
+                };
+
+                source.connect(audioProcessor);
+                audioProcessor.connect(audioContext.destination);
+
+                isRecording = true;
+                voiceBtn.classList.add('recording');
+                voiceBtn.textContent = '\u23F9';
+                msgInput.classList.add('voice-active');
+                msgInput.value = '';
+                msgInput.placeholder = '\uD83C\uDFA4 Recording... speak now, tap \u23F9 when done';
+                voiceStatus.textContent = '\uD83C\uDFA4 Recording (' + sttLang + ')... speak now!   0s';
+                voiceStatus.classList.add('visible', 'recording-active');
+                msgInput.focus();
+
+                recordingInterval = setInterval(function() {
+                    recordingSeconds++;
+                    voiceStatus.textContent = '\uD83C\uDFA4 Recording... speak now! Tap \u23F9 when finished.   ' + recordingSeconds + 's';
+                    if (recordingSeconds >= 55) {
+                        voiceStatus.textContent = '\u23F3 Max recording time reached. Processing...';
+                        stopRecording();
+                    }
+                }, 1000);
+
+            } catch (err) {
+                console.error('Microphone error:', err);
+                voiceStatus.textContent = err.name === 'NotAllowedError'
+                    ? '\u274C Microphone access denied. Click the lock icon in your address bar to allow mic.'
+                    : '\u274C Microphone error: ' + err.message;
+                voiceStatus.classList.add('visible');
+                voiceStatus.classList.remove('recording-active');
+                setTimeout(function() { voiceStatus.classList.remove('visible'); }, 5000);
+            }
+        }
+
+        async function stopRecording() {
+            if (!isRecording) return;
+            isRecording = false;
+            clearInterval(recordingInterval);
+
+            // Disconnect audio nodes
+            if (audioProcessor) { try { audioProcessor.disconnect(); } catch(e) {} }
+            if (audioContext) { try { audioContext.close(); } catch(e) {} }
+            if (audioStream) { audioStream.getTracks().forEach(function(t) { t.stop(); }); }
+
+            voiceBtn.classList.remove('recording');
+            voiceBtn.textContent = '\uD83C\uDFA4';
+            msgInput.classList.remove('voice-active');
+            voiceStatus.classList.remove('recording-active');
+
+            if (rawPcmData.length === 0) {
+                voiceStatus.textContent = '\u274C No audio captured. Try again.';
+                setTimeout(function() { voiceStatus.classList.remove('visible'); }, 3000);
+                stopRecordingUI();
+                return;
+            }
+
+            // Show processing state
+            voiceStatus.textContent = '\u23F3 Converting speech to text... please wait';
+            msgInput.placeholder = '\u23F3 Processing your speech...';
+
+            // Merge all PCM chunks into one array
+            var totalLength = 0;
+            for (var i = 0; i < rawPcmData.length; i++) totalLength += rawPcmData[i].length;
+            var merged = new Float32Array(totalLength);
+            var offset = 0;
+            for (var i = 0; i < rawPcmData.length; i++) {
+                merged.set(rawPcmData[i], offset);
+                offset += rawPcmData[i].length;
+            }
+
+            // Encode to WAV (Azure Speech REST API requires WAV/PCM)
+            var sampleRate = (audioContext && audioContext.sampleRate) || 16000;
+            var wavBlob = encodeWav(merged, sampleRate);
+            console.log('WAV audio:', wavBlob.size, 'bytes, sampleRate:', sampleRate, 'duration:', recordingSeconds + 's');
+
+            var sttLang = document.getElementById('sttLangSelect').value;
+
+            // Send WAV to server
+            var formData = new FormData();
+            formData.append('audio', wavBlob, 'recording.wav');
+            formData.append('language', sttLang);
+
+            try {
+                var res = await fetch('/api/speech/recognize', { method: 'POST', body: formData });
+                var data = await res.json();
+
+                if (data.text && data.text.trim()) {
+                    msgInput.value = data.text.trim();
+                    msgInput.style.height = 'auto';
+                    msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
+                    voiceStatus.textContent = '\u2705 Speech recognized! Review and tap "Send to AI"';
+                    voiceStatus.classList.add('visible');
+                    proceedBtn.classList.add('visible');
+                    proceedBtn.textContent = '\u27A4 Send to AI \u2014 "' + msgInput.value.substring(0, 60) + (msgInput.value.length > 60 ? '...' : '') + '"';
+                    msgInput.focus();
+                } else {
+                    var detail = data.message || 'Make sure you speak clearly and try again.';
+                    voiceStatus.textContent = '\u274C No speech detected. ' + detail;
+                    voiceStatus.classList.add('visible');
+                    proceedBtn.classList.remove('visible');
+                    msgInput.placeholder = 'Ask MTN AI anything... or tap the mic to speak';
+                    setTimeout(function() { voiceStatus.classList.remove('visible'); }, 4000);
+                }
+            } catch (err) {
+                console.error('STT API error:', err);
+                voiceStatus.textContent = '\u274C Error processing speech: ' + err.message;
+                voiceStatus.classList.add('visible');
+                msgInput.placeholder = 'Ask MTN AI anything... or tap the mic to speak';
+                setTimeout(function() { voiceStatus.classList.remove('visible'); }, 4000);
+            }
+
+            rawPcmData = [];
+            stopRecordingUI();
+        }
+
+        function stopRecordingUI() {
+            isRecording = false;
+            voiceBtn.classList.remove('recording');
+            voiceBtn.textContent = '\uD83C\uDFA4';
+            msgInput.classList.remove('voice-active');
+            voiceStatus.classList.remove('recording-active');
+            clearInterval(recordingInterval);
+            if (!msgInput.value.trim()) {
+                msgInput.placeholder = 'Ask MTN AI anything... or tap the mic to speak';
+            }
+        }
+
+        function proceedWithVoiceText() {
+            proceedBtn.classList.remove('visible');
+            voiceStatus.classList.remove('visible');
+            if (msgInput.value.trim()) {
+                sendMessage(true);
+            }
+        }
+
+        // Hide proceed button when user types manually
+        msgInput.addEventListener('input', function() {
+            if (!isRecording && !voiceInputUsed) {
+                proceedBtn.classList.remove('visible');
+            }
+        });
+
+        if (!isSttSupported()) { voiceBtn.style.display = 'none'; }
+
+        document.addEventListener('keydown', function(e) {
+            var authHidden = document.getElementById('authOverlay').classList.contains('hidden');
+            if (e.code === 'Space' && document.activeElement !== msgInput && !isRecording && isSttSupported() && authHidden) {
+                e.preventDefault();
+                startRecording();
+            }
+        });
+
+        // ===== TEXT-TO-SPEECH (Free Browser TTS) =====
+        var synth = window.speechSynthesis;
+        var ttsSupported = !!synth;
+
+        function speakText(text, btn) {
+            if (!ttsSupported) return;
+            if (synth.speaking) { synth.cancel(); if (btn) btn.classList.remove('speaking'); return; }
+            var clean = text.replace(/```[\s\S]*?```/g, '').replace(/\*{1,2}([^*]+)\*{1,2}/g, '$1').replace(/[#\-]/g, '').replace(/<[^>]*>/g, '').replace(/\n{2,}/g, '. ').replace(/\n/g, ', ').replace(/\s+/g, ' ').trim();
+            if (!clean) return;
+            var u = new SpeechSynthesisUtterance(clean);
+            u.lang = 'en-NG'; u.rate = 0.95; u.pitch = 1;
+            var voices = synth.getVoices();
+            var pref = voices.find(function(v) { return v.lang.indexOf('en') === 0 && v.name.indexOf('Female') >= 0; }) || voices.find(function(v) { return v.lang.indexOf('en-GB') === 0; }) || voices.find(function(v) { return v.lang.indexOf('en') === 0; });
+            if (pref) u.voice = pref;
+            u.onstart = function() { if (btn) btn.classList.add('speaking'); };
+            u.onend = function() { if (btn) btn.classList.remove('speaking'); };
+            u.onerror = function() { if (btn) btn.classList.remove('speaking'); };
+            synth.speak(u);
+        }
+
+        function toggleAutoSpeak() { autoSpeak = !autoSpeak; document.getElementById('autoSpeakBtn').classList.toggle('active', autoSpeak); }
+        if (ttsSupported) synth.onvoiceschanged = function() { synth.getVoices(); };
+
+        // ===== AZURE TRANSLATOR =====
+        async function translateMsg(btn) {
+            var targetLang = document.getElementById('translateLang').value;
+            if (!targetLang) { alert('Select a target language from the "Translate to" dropdown first.'); return; }
+            var msgDiv = btn.closest('.message');
+            var text = msgDiv.dataset.plaintext;
+            if (!text) return;
+
+            // Remove existing translation if already translated
+            var existing = msgDiv.querySelector('.translated-text');
+            if (existing) { existing.remove(); btn.textContent = '\uD83C\uDF10 Translate'; return; }
+
+            btn.classList.add('loading');
+            btn.textContent = '\u23F3 Translating...';
+            try {
+                var res = await fetch('/api/translate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text, to: targetLang })
+                });
+                var data = await res.json();
+                if (data.translatedText) {
+                    var transDiv = document.createElement('div');
+                    transDiv.className = 'translated-text';
+                    var langNames = { en:'English', fr:'French', es:'Spanish', pt:'Portuguese', ar:'Arabic', yo:'Yoruba', ha:'Hausa', ig:'Igbo', sw:'Swahili', 'zh-Hans':'Chinese', hi:'Hindi', de:'German', pcm:'Pidgin' };
+                    transDiv.innerHTML = '<div class="lang-label">\uD83C\uDF10 ' + (langNames[targetLang] || targetLang) + ' Translation</div>' + escapeHtml(data.translatedText).replace(/\n/g, '<br>');
+                    msgDiv.appendChild(transDiv);
+                    btn.textContent = '\u274C Remove Translation';
+                } else {
+                    alert('Translation failed: ' + (data.error || 'Unknown error'));
+                    btn.textContent = '\uD83C\uDF10 Translate';
+                }
+            } catch(err) {
+                alert('Translation error: ' + err.message);
+                btn.textContent = '\uD83C\uDF10 Translate';
+            }
+            btn.classList.remove('loading');
+        }
+
+        // ===== SESSION MANAGEMENT =====
+        function loadSessions() {
+            if (!userId) return;
+            fetch('/api/sessions/' + encodeURIComponent(userId)).then(function(r) { return r.json(); }).then(function(data) {
+                sessions = data;
+                renderSessions();
+            }).catch(function() {});
+        }
+
+        function renderSessions() {
+            var list = document.getElementById('sessionList');
+            if (!sessions.length) { list.innerHTML = '<div style="text-align:center;padding:30px;color:#444;font-size:12px;">No sessions yet.<br>Start chatting!</div>'; return; }
+            list.innerHTML = '';
+            sessions.forEach(function(s) {
+                var div = document.createElement('div');
+                div.className = 'session-item' + (s.id === conversationId ? ' active' : '');
+                var dt = new Date(s.lastActivityAt);
+                var timeStr = dt.toLocaleDateString('en-NG', {month:'short', day:'numeric'}) + ' ' + dt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+                div.innerHTML = '<div class="title">\uD83D\uDCAC ' + escapeHtml(s.title) + '</div>' +
+                    '<div class="meta">' + timeStr + '</div>' +
+                    '<button class="del-btn" onclick="event.stopPropagation(); deleteSession(\'' + s.id + '\', \'' + escapeHtml(s.title) + '\')" title="Delete session">\u2715</button>';
+                div.onclick = function() { loadSession(s.id); };
+                list.appendChild(div);
+            });
+        }
+
+        function loadSession(sessionId) {
+            conversationId = sessionId;
+            document.getElementById('sessionIdDisplay').textContent = 'Session: ' + sessionId;
+            fetch('/api/conversation/' + encodeURIComponent(sessionId)).then(function(r) { return r.json(); }).then(function(conv) {
+                while (chatArea.firstChild && chatArea.firstChild !== typing) chatArea.removeChild(chatArea.firstChild);
+                if (welcome) welcome.style.display = 'none';
+                document.getElementById('chatTitle').textContent = conv.title || 'MTN AI Assistant';
+                conv.messages.forEach(function(m) {
+                    addMessage(m.content, m.sender === 'user' ? 'user' : 'bot', m.channel, false, false);
+                });
+                renderSessions();
+            });
+            closeSidebarMobile();
+        }
+
+        function newSession() {
+            conversationId = null;
+            document.getElementById('chatTitle').textContent = 'MTN AI Assistant';
+            document.getElementById('sessionIdDisplay').textContent = '';
+            while (chatArea.firstChild && chatArea.firstChild !== typing) chatArea.removeChild(chatArea.firstChild);
+            if (welcome) { chatArea.insertBefore(welcome, typing); welcome.style.display = ''; }
+            renderSessions();
+            closeSidebarMobile();
+        }
+
+        function deleteSession(sessionId, title) {
+            showConfirm('Delete Session', 'Delete "' + title + '"? This cannot be undone.', 'Delete', async function() {
+                try {
+                    await fetch('/api/auth/sessions/' + encodeURIComponent(sessionId) + '?userId=' + encodeURIComponent(userId), { method: 'DELETE' });
+                    if (conversationId === sessionId) newSession();
+                    loadSessions();
+                } catch (err) { console.error('Delete failed:', err); }
+            });
+        }
+
+        function confirmClearAll() {
+            showConfirm('Clear All History', 'This will permanently delete ALL your chat sessions. Are you sure?', 'Clear All', async function() {
+                try {
+                    await fetch('/api/auth/history?userId=' + encodeURIComponent(userId), { method: 'DELETE' });
+                    newSession();
+                    sessions = [];
+                    renderSessions();
+                } catch (err) { console.error('Clear failed:', err); }
+            });
+        }
+
+        // ===== SIDEBAR MOBILE =====
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('visible'); }
+        function closeSidebarMobile() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('visible'); }
+
+        // ===== CHANNEL =====
+        function switchChannel(btn) {
+            document.querySelectorAll('.channel-pill').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            currentChannel = btn.dataset.channel;
+            addSystemMsg('Switched to ' + currentChannel.toUpperCase() + ' channel');
+            document.getElementById('phoneBar').classList.toggle('visible', currentChannel === 'sms');
+            if (currentChannel === 'voice' && !autoSpeak) { autoSpeak = true; document.getElementById('autoSpeakBtn').classList.add('active'); }
+            if (currentChannel === 'sms') addSystemMsg('Enter the recipient phone number above to send real SMS via Azure Communication Services');
+        }
+
+        // ===== CHAT =====
+        msgInput.addEventListener('keydown', function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+        msgInput.addEventListener('input', function() { msgInput.style.height = 'auto'; msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px'; });
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            var div = document.createElement('div');
+            div.appendChild(document.createTextNode(str));
+            return div.innerHTML;
+        }
+
+        function addMessage(text, sender, channel, wasVoice, withSpeak) {
+            if (welcome) welcome.style.display = 'none';
+            var div = document.createElement('div');
+            div.className = 'message ' + sender;
+            var time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            var html = escapeHtml(text).replace(/\n/g, '<br>');
+            var metaHtml = '<div class="meta"><span>' + time + ' \u00B7 ' + (channel || currentChannel).toUpperCase() + '</span>';
+            if (wasVoice) metaHtml += ' <span class="voice-badge">\uD83C\uDFA4 Voice</span>';
+            if (sender === 'bot') metaHtml += ' <button class="speak-btn" onclick="speakText(this.closest(\'.message\').dataset.plaintext, this)">\uD83D\uDD0A Speak</button>';
+            if (sender === 'bot') metaHtml += ' <button class="translate-btn" onclick="translateMsg(this)">\uD83C\uDF10 Translate</button>';
+            metaHtml += '</div>';
+            div.innerHTML = html + metaHtml;
+            div.dataset.plaintext = text;
+            chatArea.insertBefore(div, typing);
+            chatArea.scrollTop = chatArea.scrollHeight;
+            return div;
+        }
+
+        function addSystemMsg(text) {
+            var div = document.createElement('div');
+            div.className = 'message system';
+            div.textContent = text;
+            chatArea.insertBefore(div, typing);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function sendQuick(text) { msgInput.value = text; sendMessage(); }
+
+        async function sendMessage(wasVoice) {
+            var text = msgInput.value.trim();
+            if (!text) return;
+            msgInput.value = '';
+            msgInput.style.height = 'auto';
+            sendBtn.disabled = true;
+            // Hide proceed button and voice status on send
+            proceedBtn.classList.remove('visible');
+            voiceStatus.classList.remove('visible');
+            voiceInputUsed = false;
+            addMessage(text, 'user', currentChannel, wasVoice, false);
+            typing.style.display = 'block';
+            chatArea.scrollTop = chatArea.scrollHeight;
+            try {
+                var payload = { userId: userId, conversationId: conversationId, message: text, channel: currentChannel };
+                if (currentChannel === 'sms') {
+                    var phone = document.getElementById('phoneInput').value.trim();
+                    if (phone) payload.phoneNumber = phone;
+                }
+                var res = await fetch('/api/message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                var data = await res.json();
+                conversationId = data.conversationId;
+                document.getElementById('sessionIdDisplay').textContent = 'Session: ' + conversationId;
+                var botDiv = addMessage(data.reply, 'bot', data.channel, false, true);
+                if (data.smsDelivery) {
+                    var statusEl = document.createElement('span');
+                    statusEl.className = 'sms-status ' + (data.smsDelivery.success ? 'sent' : 'failed');
+                    statusEl.textContent = data.smsDelivery.success ? '\u2705 SMS sent to ' + data.smsDelivery.to : '\u274C SMS failed: ' + (data.smsDelivery.errorMessage || 'unknown');
+                    botDiv.querySelector('.meta').appendChild(statusEl);
+                }
+                if (autoSpeak && ttsSupported) speakText(data.reply, botDiv.querySelector('.speak-btn'));
+                loadSessions();
+            } catch (err) {
+                addMessage('\u26A0\uFE0F Connection error. Please try again.', 'system');
+            }
+            typing.style.display = 'none';
+            sendBtn.disabled = false;
+            msgInput.focus();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MTN AI Assistant — Admin Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0a0a0a; color: #e0e0e0; min-height: 100vh; }
+
+        /* === HEADER === */
+        .header { background: linear-gradient(135deg, #1a1a00 0%, #333300 50%, #ffcc00 100%); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #ffcc00; }
+        .header-left { display: flex; align-items: center; gap: 10px; }
+        .mtn-logo { background: #ffcc00; color: #000; font-weight: 900; font-size: 14px; padding: 4px 10px; border-radius: 6px; letter-spacing: 2px; }
+        .header h1 { font-size: 17px; color: #fff; }
+        .header h1 span { color: #ffcc00; }
+        .header-right { display: flex; align-items: center; gap: 10px; }
+        .live-badge { background: #ff4444; color: #fff; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .nav-link { padding: 5px 12px; border-radius: 6px; border: 1px solid rgba(255,204,0,0.3); color: #ffdd44; font-size: 11px; text-decoration: none; transition: all 0.2s; }
+        .nav-link:hover { background: rgba(255,204,0,0.2); color: #ffcc00; }
+
+        /* === CONTAINER === */
+        .container { max-width: 1400px; margin: 0 auto; padding: 16px 20px; }
+
+        /* === TABS === */
+        .tab-bar { display: flex; gap: 4px; margin-bottom: 16px; background: #111; border-radius: 10px; padding: 4px; border: 1px solid #222; }
+        .tab-btn { padding: 8px 18px; border-radius: 8px; border: none; background: transparent; color: #888; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .tab-btn:hover { color: #ccc; background: #1a1a1a; }
+        .tab-btn.active { background: #ffcc00; color: #000; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* === STATS === */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+        .stat-card { background: #1a1a1a; border-radius: 10px; padding: 14px 16px; border: 1px solid #222; transition: border-color 0.2s; }
+        .stat-card:hover { border-color: #ffcc00; }
+        .stat-card .label { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 1.2px; }
+        .stat-card .value { font-size: 28px; font-weight: 700; margin-top: 2px; }
+        .stat-card .sub { font-size: 10px; color: #555; margin-top: 2px; }
+        .yellow { color: #ffcc00; } .green { color: #4ade80; } .blue { color: #4fc1ff; }
+        .orange { color: #ff8800; } .red { color: #ff4444; } .purple { color: #a78bfa; }
+
+        /* === PANELS === */
+        .panel { background: #1a1a1a; border-radius: 10px; border: 1px solid #222; overflow: hidden; margin-bottom: 14px; }
+        .panel-header { padding: 10px 16px; background: #111; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+        .panel-header h3 { font-size: 13px; color: #ffcc00; font-weight: 600; }
+        .panel-body { padding: 0; }
+        .panel-toolbar { display: flex; gap: 8px; align-items: center; }
+        .search-input { background: #0a0a0a; border: 1px solid #333; border-radius: 6px; padding: 5px 10px; color: #e0e0e0; font-size: 11px; width: 220px; outline: none; }
+        .search-input:focus { border-color: #ffcc00; }
+        .filter-select { background: #0a0a0a; border: 1px solid #333; border-radius: 6px; padding: 5px 8px; color: #e0e0e0; font-size: 11px; outline: none; }
+        .btn-sm { padding: 5px 12px; border-radius: 6px; border: 1px solid #333; background: transparent; color: #aaa; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+        .btn-sm:hover { background: #222; color: #fff; border-color: #ffcc00; }
+        .btn-sm.primary { border-color: #ffcc00; color: #ffcc00; }
+        .btn-sm.primary:hover { background: #ffcc00; color: #000; }
+
+        /* === TABLE === */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .data-table th { text-align: left; padding: 8px 12px; background: #111; color: #888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid #222; position: sticky; top: 0; z-index: 1; }
+        .data-table td { padding: 8px 12px; border-bottom: 1px solid #1a1a2a; vertical-align: top; }
+        .data-table tr:hover { background: rgba(255,204,0,0.03); }
+        .data-table .msg-content { max-width: 350px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ccc; }
+        .data-table .msg-content.expanded { white-space: normal; word-break: break-word; }
+        .data-table .msg-toggle { color: #ffcc00; cursor: pointer; font-size: 10px; margin-left: 4px; }
+        .sender-user { color: #ffcc00; font-weight: 600; }
+        .sender-bot { color: #4ade80; font-weight: 600; }
+        .channel-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+        .channel-web { background: rgba(79,193,255,0.15); color: #4fc1ff; }
+        .channel-sms { background: rgba(255,136,0,0.15); color: #ff8800; }
+        .channel-whatsapp { background: rgba(74,222,128,0.15); color: #4ade80; }
+        .channel-voice { background: rgba(167,139,250,0.15); color: #a78bfa; }
+        .time-cell { color: #666; font-size: 11px; white-space: nowrap; }
+        .id-cell { font-family: 'Consolas', monospace; font-size: 10px; color: #555; }
+        .scrollable-lg { max-height: 700px; overflow-y: auto; }
+
+        /* === USER CARDS === */
+        .user-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; padding: 14px; }
+        .user-card { background: #111; border-radius: 10px; padding: 14px; border: 1px solid #222; cursor: pointer; transition: all 0.2s; }
+        .user-card:hover { border-color: #ffcc00; transform: translateY(-1px); }
+        .user-card .uc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .user-card .uc-name { font-weight: 700; color: #ffcc00; font-size: 13px; }
+        .user-card .uc-id { font-family: 'Consolas', monospace; font-size: 9px; color: #555; margin-top: 2px; }
+        .user-card .uc-stats { display: flex; gap: 14px; font-size: 11px; color: #888; }
+        .user-card .uc-stats span { display: flex; align-items: center; gap: 4px; }
+        .user-card .uc-time { font-size: 10px; color: #444; margin-top: 6px; }
+        .user-card .uc-badge { background: rgba(255,204,0,0.1); color: #ffcc00; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+
+        /* === SESSION LIST === */
+        .session-row { padding: 10px 14px; border-bottom: 1px solid #1a1a2a; cursor: pointer; transition: background 0.15s; display: flex; justify-content: space-between; align-items: center; }
+        .session-row:hover { background: rgba(255,204,0,0.04); }
+        .session-title { font-size: 12px; color: #e0e0e0; font-weight: 500; }
+        .session-meta { font-size: 10px; color: #555; margin-top: 2px; }
+
+        /* === CHANNEL BARS === */
+        .channel-bars { display: flex; gap: 10px; padding: 14px; flex-wrap: wrap; }
+        .channel-bar-item { flex: 1; min-width: 120px; background: #111; border-radius: 8px; padding: 10px 12px; border: 1px solid #222; }
+        .channel-bar-item .cb-label { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+        .channel-bar-item .cb-value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+        .channel-bar-item .cb-bar { height: 4px; border-radius: 2px; margin-top: 6px; background: #222; }
+        .channel-bar-item .cb-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+
+        /* === DETAIL MODAL === */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 200; justify-content: center; align-items: flex-start; padding-top: 40px; overflow-y: auto; }
+        .modal-overlay.visible { display: flex; }
+        .modal-box { background: #111; border: 1px solid #332200; border-radius: 12px; width: 95%; max-width: 900px; max-height: 85vh; display: flex; flex-direction: column; margin-bottom: 40px; }
+        .modal-header { padding: 14px 18px; background: #0a0a00; border-bottom: 1px solid #332200; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .modal-header h3 { color: #ffcc00; font-size: 14px; }
+        .modal-close { background: none; border: 1px solid #444; color: #aaa; padding: 5px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+        .modal-close:hover { color: #fff; border-color: #ffcc00; }
+        .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+
+        /* === CONVERSATION DETAIL === */
+        .conv-block { margin-bottom: 16px; background: #0a0a0a; border-radius: 10px; border: 1px solid #1a1a2a; overflow: hidden; }
+        .conv-block-header { padding: 10px 14px; background: #111; border-bottom: 1px solid #1a1a2a; display: flex; justify-content: space-between; align-items: center; }
+        .conv-block-header .conv-title { font-size: 12px; color: #ffcc00; font-weight: 600; }
+        .conv-block-header .conv-meta { font-size: 10px; color: #555; }
+        .conv-messages { padding: 10px 14px; }
+        .msg-bubble { margin-bottom: 8px; padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; }
+        .msg-bubble.user { background: rgba(255,204,0,0.08); border: 1px solid rgba(255,204,0,0.12); margin-left: 30px; }
+        .msg-bubble.bot { background: #1a1a1a; border: 1px solid #222; margin-right: 30px; }
+        .msg-bubble .msg-sender { font-weight: 700; font-size: 10px; margin-bottom: 3px; }
+        .msg-bubble.user .msg-sender { color: #ffcc00; }
+        .msg-bubble.bot .msg-sender { color: #4ade80; }
+        .msg-bubble .msg-text { color: #ccc; white-space: pre-wrap; word-break: break-word; }
+        .msg-bubble .msg-time { font-size: 9px; color: #444; margin-top: 4px; text-align: right; }
+
+        /* === INFO GRID === */
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 14px; }
+        .info-item { background: #0a0a0a; border-radius: 8px; padding: 10px; border: 1px solid #1a1a2a; }
+        .info-item .info-label { font-size: 9px; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+        .info-item .info-value { font-size: 13px; color: #e0e0e0; margin-top: 2px; word-break: break-all; }
+
+        /* === PAGINATION === */
+        .pagination { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-top: 1px solid #222; }
+        .pagination .page-info { font-size: 11px; color: #666; }
+        .pagination .page-btns { display: flex; gap: 4px; }
+
+        /* === EMPTY STATE === */
+        .empty { text-align: center; padding: 40px; color: #444; font-size: 13px; }
+
+        /* === PAIR VIEW === */
+        .pair-block { margin-bottom: 12px; background: #111; border-radius: 10px; border: 1px solid #1a1a2a; overflow: hidden; }
+        .pair-header { padding: 8px 14px; background: #0a0a0a; border-bottom: 1px solid #1a1a2a; display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+        .pair-header .pair-user { color: #ffcc00; font-weight: 600; cursor: pointer; }
+        .pair-header .pair-user:hover { text-decoration: underline; }
+        .pair-header .pair-meta { color: #555; font-size: 10px; }
+        .pair-row { padding: 10px 14px; border-bottom: 1px solid #0f0f0f; }
+        .pair-row:last-child { border-bottom: none; }
+        .pair-row .pair-label { font-size: 10px; font-weight: 700; margin-bottom: 3px; }
+        .pair-row.req .pair-label { color: #ffcc00; }
+        .pair-row.res .pair-label { color: #4ade80; }
+        .pair-row .pair-text { font-size: 12px; color: #ccc; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+
+        /* responsive */
+        @media (max-width: 768px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .user-grid { grid-template-columns: 1fr; }
+            .tab-bar { flex-wrap: wrap; }
+            .panel-toolbar { flex-wrap: wrap; }
+            .search-input { width: 140px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <span class="mtn-logo">MTN</span>
+            <h1>Admin <span>Dashboard</span></h1>
+        </div>
+        <div class="header-right">
+            <span class="live-badge">&#x25CF; LIVE</span>
+            <a class="nav-link" href="/">&#x1F4AC; Chat</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Stats -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card"><div class="label">Customers</div><div class="value blue" id="statUsers">0</div><div class="sub">registered users</div></div>
+            <div class="stat-card"><div class="label">Sessions</div><div class="value yellow" id="statSessions">0</div><div class="sub">conversations</div></div>
+            <div class="stat-card"><div class="label">Total Messages</div><div class="value green" id="statMessages">0</div><div class="sub" id="statMsgBreakdown">0 user / 0 bot</div></div>
+            <div class="stat-card"><div class="label">Avg / Session</div><div class="value purple" id="statAvg">0</div><div class="sub">messages per session</div></div>
+            <div class="stat-card"><div class="label">Active Channels</div><div class="value orange" id="statChannels">0</div><div class="sub" id="statChannelList">&#x2014;</div></div>
+        </div>
+
+        <!-- Channel Breakdown -->
+        <div class="panel" id="channelPanel">
+            <div class="panel-header"><h3>&#x1F4E1; Channel Distribution</h3></div>
+            <div class="panel-body">
+                <div class="channel-bars" id="channelBars"><div class="empty">No data yet</div></div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('pairs')">&#x1F4CB; Requests &amp; Responses</button>
+            <button class="tab-btn" onclick="switchTab('messages')">&#x1F4DC; All Messages</button>
+            <button class="tab-btn" onclick="switchTab('users')">&#x1F465; Users</button>
+            <button class="tab-btn" onclick="switchTab('sessions')">&#x1F4AC; Sessions</button>
+            <button class="tab-btn" onclick="switchTab('api')">&#x1F50C; API Reference</button>
+        </div>
+
+        <!-- TAB: Request/Response Pairs -->
+        <div class="tab-panel active" id="tab-pairs">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>User Requests &amp; AI Responses (Paired)</h3>
+                    <div class="panel-toolbar">
+                        <input class="search-input" id="pairSearch" placeholder="Search conversations..." oninput="filterPairs()" />
+                        <select class="filter-select" id="pairChannelFilter" onchange="filterPairs()">
+                            <option value="all">All Channels</option>
+                            <option value="web">Web</option>
+                            <option value="sms">SMS</option>
+                            <option value="whatsapp">WhatsApp</option>
+                            <option value="voice">Voice</option>
+                        </select>
+                        <button class="btn-sm primary" onclick="exportPairs()">&#x2B07; Export CSV</button>
+                        <button class="btn-sm" onclick="loadDashboard()">&#x21BB;</button>
+                    </div>
+                </div>
+                <div class="panel-body scrollable-lg" id="pairList">
+                    <div class="empty">Loading request/response pairs...</div>
+                </div>
+                <div class="pagination">
+                    <div class="page-info" id="pairPageInfo">&#x2014;</div>
+                    <div class="page-btns">
+                        <button class="btn-sm" onclick="pairPageChange(-1)">&#x2190; Prev</button>
+                        <button class="btn-sm" onclick="pairPageChange(1)">Next &#x2192;</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: All Messages (flat log) -->
+        <div class="tab-panel" id="tab-messages">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Full Message Log</h3>
+                    <div class="panel-toolbar">
+                        <input class="search-input" id="msgSearch" placeholder="Search messages..." oninput="filterMessages()" />
+                        <select class="filter-select" id="msgSenderFilter" onchange="filterMessages()">
+                            <option value="all">All Senders</option>
+                            <option value="user">User Only</option>
+                            <option value="bot">Bot Only</option>
+                        </select>
+                        <select class="filter-select" id="msgChannelFilter" onchange="filterMessages()">
+                            <option value="all">All Channels</option>
+                            <option value="web">Web</option>
+                            <option value="sms">SMS</option>
+                            <option value="whatsapp">WhatsApp</option>
+                            <option value="voice">Voice</option>
+                        </select>
+                        <button class="btn-sm primary" onclick="exportMessages()">&#x2B07; Export CSV</button>
+                        <button class="btn-sm" onclick="loadDashboard()">&#x21BB;</button>
+                    </div>
+                </div>
+                <div class="panel-body scrollable-lg">
+                    <table class="data-table" id="msgTable">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>User</th>
+                                <th>Sender</th>
+                                <th>Channel</th>
+                                <th>Message</th>
+                                <th>Session</th>
+                            </tr>
+                        </thead>
+                        <tbody id="msgTableBody">
+                            <tr><td colspan="6" class="empty">Loading messages...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination">
+                    <div class="page-info" id="msgPageInfo">&#x2014; messages</div>
+                    <div class="page-btns">
+                        <button class="btn-sm" onclick="msgPageChange(-1)">&#x2190; Prev</button>
+                        <button class="btn-sm" onclick="msgPageChange(1)">Next &#x2192;</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Users -->
+        <div class="tab-panel" id="tab-users">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Registered Customers</h3>
+                    <div class="panel-toolbar">
+                        <input class="search-input" id="userSearch" placeholder="Search users..." oninput="filterUsers()" />
+                        <button class="btn-sm" onclick="loadDashboard()">&#x21BB;</button>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="user-grid" id="userGrid"><div class="empty">No users yet</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Sessions -->
+        <div class="tab-panel" id="tab-sessions">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>All Conversations</h3>
+                    <div class="panel-toolbar">
+                        <input class="search-input" id="sessionSearch" placeholder="Search sessions..." oninput="filterSessions()" />
+                        <button class="btn-sm" onclick="loadDashboard()">&#x21BB;</button>
+                    </div>
+                </div>
+                <div class="panel-body scrollable-lg" id="sessionList">
+                    <div class="empty">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: API Reference -->
+        <div class="tab-panel" id="tab-api">
+            <div class="panel">
+                <div class="panel-header"><h3>API Endpoints</h3></div>
+                <div class="panel-body" style="padding: 14px;">
+                    <table class="data-table">
+                        <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+                        <tbody>
+                            <tr><td style="color:#4ade80;font-weight:700">POST</td><td style="color:#4fc1ff">/api/message</td><td>Send message &amp; get AI response (core)</td></tr>
+                            <tr><td style="color:#4fc1ff;font-weight:700">GET</td><td style="color:#4fc1ff">/api/sessions/{userId}</td><td>List all sessions for a user</td></tr>
+                            <tr><td style="color:#4fc1ff;font-weight:700">GET</td><td style="color:#4fc1ff">/api/conversation/{id}</td><td>Get full conversation with messages</td></tr>
+                            <tr><td style="color:#4ade80;font-weight:700">POST</td><td style="color:#4fc1ff">/api/sms/send</td><td>Send SMS via Azure Communication Services</td></tr>
+                            <tr><td style="color:#4ade80;font-weight:700">POST</td><td style="color:#4fc1ff">/api/sms/receive</td><td>Incoming SMS webhook (EventGrid)</td></tr>
+                            <tr><td style="color:#4ade80;font-weight:700">POST</td><td style="color:#4fc1ff">/api/sms/chat</td><td>Full SMS chat flow (send &#x2192; AI &#x2192; reply via SMS)</td></tr>
+                            <tr><td style="color:#4ade80;font-weight:700">POST</td><td style="color:#4fc1ff">/api/users</td><td>Register a user</td></tr>
+                            <tr><td style="color:#4fc1ff;font-weight:700">GET</td><td style="color:#4fc1ff">/api/users</td><td>List all users</td></tr>
+                            <tr><td style="color:#4fc1ff;font-weight:700">GET</td><td style="color:#4fc1ff">/api/users/{id}/history</td><td>Full user conversation history</td></tr>
+                            <tr><td style="color:#4fc1ff;font-weight:700">GET</td><td style="color:#4fc1ff">/api/dashboard</td><td>Dashboard stats &amp; all data</td></tr>
+                            <tr><td style="color:#4ade80;font-weight:700">POST</td><td style="color:#4fc1ff">/api/auth/register</td><td>Register customer (name, phone, password)</td></tr>
+                            <tr><td style="color:#4ade80;font-weight:700">POST</td><td style="color:#4fc1ff">/api/auth/login</td><td>Login customer (phone, password)</td></tr>
+                            <tr><td style="color:#ff4444;font-weight:700">DELETE</td><td style="color:#4fc1ff">/api/auth/sessions/{id}?userId=</td><td>Delete a specific session</td></tr>
+                            <tr><td style="color:#ff4444;font-weight:700">DELETE</td><td style="color:#4fc1ff">/api/auth/history?userId=</td><td>Clear all user history</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Detail Modal -->
+    <div class="modal-overlay" id="userModal" onclick="if(event.target===this)closeModal('userModal')">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="userModalTitle">User Details</h3>
+                <button class="modal-close" onclick="closeModal('userModal')">&#x2715; Close</button>
+            </div>
+            <div class="modal-body" id="userModalBody"><div class="empty">Loading...</div></div>
+        </div>
+    </div>
+
+    <!-- Conversation Detail Modal -->
+    <div class="modal-overlay" id="convModal" onclick="if(event.target===this)closeModal('convModal')">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="convModalTitle">Conversation Details</h3>
+                <button class="modal-close" onclick="closeModal('convModal')">&#x2715; Close</button>
+            </div>
+            <div class="modal-body" id="convModalBody"><div class="empty">Loading...</div></div>
+        </div>
+    </div>
+
+    <script>
+    var dashData = null;
+    var allMessages = [];
+    var allUsers = [];
+    var allSessions = [];
+    var msgPage = 0;
+    var pairPage = 0;
+    var MSG_PER_PAGE = 50;
+    var PAIRS_PER_PAGE = 25;
+
+    // === TAB SWITCHING ===
+    function switchTab(name) {
+        document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+        document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+        document.getElementById('tab-' + name).classList.add('active');
+        // find button by matching onclick
+        document.querySelectorAll('.tab-btn').forEach(function(b) {
+            if (b.getAttribute('onclick') === "switchTab('" + name + "')") b.classList.add('active');
+        });
+    }
+
+    // === LOAD DASHBOARD ===
+    async function loadDashboard() {
+        try {
+            var res = await fetch('/api/dashboard');
+            dashData = await res.json();
+
+            // Stats
+            document.getElementById('statUsers').textContent = dashData.totalUsers;
+            document.getElementById('statSessions').textContent = dashData.totalConversations;
+            document.getElementById('statMessages').textContent = dashData.totalMessages;
+            document.getElementById('statMsgBreakdown').textContent = dashData.totalUserMessages + ' user / ' + dashData.totalBotMessages + ' bot';
+            document.getElementById('statAvg').textContent = dashData.avgMessagesPerSession;
+
+            // Channel breakdown
+            var channels = dashData.channelBreakdown || [];
+            document.getElementById('statChannels').textContent = channels.length;
+            document.getElementById('statChannelList').textContent = channels.map(function(c) { return c.channel; }).join(', ') || '\u2014';
+            renderChannelBars(channels);
+
+            // Store data
+            allMessages = dashData.messageLog || [];
+            allUsers = dashData.users || [];
+            allSessions = dashData.conversations || [];
+
+            renderPairs();
+            renderMessages();
+            renderUsers();
+            renderSessions();
+        } catch (err) {
+            console.error('Dashboard load error:', err);
+        }
+    }
+
+    // === CHANNEL BARS ===
+    function renderChannelBars(channels) {
+        var container = document.getElementById('channelBars');
+        if (!channels || channels.length === 0) { container.innerHTML = '<div class="empty">No messages yet</div>'; return; }
+        var maxCount = Math.max.apply(null, channels.map(function(c) { return c.count; }));
+        var colors = { web: '#4fc1ff', sms: '#ff8800', whatsapp: '#4ade80', voice: '#a78bfa' };
+        container.innerHTML = '';
+        channels.forEach(function(ch) {
+            var pct = maxCount > 0 ? (ch.count / maxCount * 100) : 0;
+            var color = colors[ch.channel] || '#ffcc00';
+            var div = document.createElement('div');
+            div.className = 'channel-bar-item';
+            div.innerHTML = '<div class="cb-label">' + escapeHtml(ch.channel).toUpperCase() + '</div>' +
+                '<div class="cb-value" style="color:' + color + '">' + ch.count + '</div>' +
+                '<div class="cb-bar"><div class="cb-fill" style="width:' + pct + '%;background:' + color + '"></div></div>';
+            container.appendChild(div);
+        });
+    }
+
+    // === REQUEST/RESPONSE PAIRS ===
+    function buildPairs() {
+        // Group messages by conversationId, then pair user+bot sequentially
+        var byConv = {};
+        // Use chronological order for pairing
+        var sorted = allMessages.slice().sort(function(a, b) { return new Date(a.timestamp) - new Date(b.timestamp); });
+        sorted.forEach(function(m) {
+            if (!byConv[m.conversationId]) byConv[m.conversationId] = [];
+            byConv[m.conversationId].push(m);
+        });
+
+        var pairs = [];
+        Object.keys(byConv).forEach(function(convId) {
+            var msgs = byConv[convId];
+            for (var i = 0; i < msgs.length; i++) {
+                if (msgs[i].sender === 'user') {
+                    var userMsg = msgs[i];
+                    var botMsg = (i + 1 < msgs.length && msgs[i + 1].sender === 'bot') ? msgs[i + 1] : null;
+                    pairs.push({
+                        conversationId: convId,
+                        userId: userMsg.userId,
+                        userName: userMsg.userName,
+                        channel: userMsg.channel,
+                        request: userMsg.content,
+                        requestTime: userMsg.timestamp,
+                        response: botMsg ? botMsg.content : '(no response)',
+                        responseTime: botMsg ? botMsg.timestamp : null
+                    });
+                    if (botMsg) i++; // skip the bot message
+                }
+            }
+        });
+
+        // Sort newest first
+        pairs.sort(function(a, b) { return new Date(b.requestTime) - new Date(a.requestTime); });
+        return pairs;
+    }
+
+    function getFilteredPairs() {
+        var pairs = buildPairs();
+        var search = document.getElementById('pairSearch').value.toLowerCase();
+        var channel = document.getElementById('pairChannelFilter').value;
+        return pairs.filter(function(p) {
+            if (channel !== 'all' && p.channel !== channel) return false;
+            if (search && p.request.toLowerCase().indexOf(search) === -1 && p.response.toLowerCase().indexOf(search) === -1 && (p.userName || '').toLowerCase().indexOf(search) === -1) return false;
+            return true;
+        });
+    }
+
+    function renderPairs() {
+        var filtered = getFilteredPairs();
+        var total = filtered.length;
+        var start = pairPage * PAIRS_PER_PAGE;
+        var page = filtered.slice(start, start + PAIRS_PER_PAGE);
+        var container = document.getElementById('pairList');
+
+        if (total === 0) {
+            container.innerHTML = '<div class="empty">No request/response pairs yet. Start chatting to see data here.</div>';
+            document.getElementById('pairPageInfo').textContent = '0 pairs';
+            return;
+        }
+
+        container.innerHTML = '';
+        page.forEach(function(p) {
+            var div = document.createElement('div');
+            div.className = 'pair-block';
+            var channelClass = 'channel-' + p.channel;
+            div.innerHTML =
+                '<div class="pair-header">' +
+                    '<div><span class="pair-user" onclick="viewUserDetail(\'' + p.userId + '\')">\uD83D\uDC64 ' + escapeHtml(p.userName || 'Unknown') + '</span>' +
+                    ' &nbsp; <span class="channel-badge ' + channelClass + '">' + escapeHtml(p.channel) + '</span></div>' +
+                    '<div class="pair-meta">' + formatTime(p.requestTime) +
+                    ' &nbsp; <span class="id-cell" style="cursor:pointer" onclick="viewConversation(\'' + p.conversationId + '\')">' + p.conversationId.substring(0, 8) + '\u2026</span></div>' +
+                '</div>' +
+                '<div class="pair-row req"><div class="pair-label">\uD83D\uDC64 USER REQUEST</div><div class="pair-text">' + escapeHtml(p.request) + '</div></div>' +
+                '<div class="pair-row res"><div class="pair-label">\uD83E\uDD16 AI RESPONSE</div><div class="pair-text">' + escapeHtml(p.response) + '</div></div>';
+            container.appendChild(div);
+        });
+
+        document.getElementById('pairPageInfo').textContent = 'Showing ' + (start + 1) + '-' + Math.min(start + PAIRS_PER_PAGE, total) + ' of ' + total + ' pairs';
+    }
+
+    function filterPairs() { pairPage = 0; renderPairs(); }
+    function pairPageChange(dir) {
+        var filtered = getFilteredPairs();
+        var maxPage = Math.max(0, Math.ceil(filtered.length / PAIRS_PER_PAGE) - 1);
+        pairPage = Math.min(maxPage, Math.max(0, pairPage + dir));
+        renderPairs();
+    }
+
+    function exportPairs() {
+        var filtered = getFilteredPairs();
+        if (filtered.length === 0) return;
+        var csv = 'Timestamp,User,Channel,Request,Response,SessionId\n';
+        filtered.forEach(function(p) {
+            csv += '"' + p.requestTime + '","' + (p.userName || '') + '","' + p.channel + '","' +
+                (p.request || '').replace(/"/g, '""').replace(/\n/g, ' ') + '","' +
+                (p.response || '').replace(/"/g, '""').replace(/\n/g, ' ') + '","' + p.conversationId + '"\n';
+        });
+        var blob = new Blob([csv], { type: 'text/csv' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'mtn-requests-responses-' + new Date().toISOString().slice(0, 10) + '.csv';
+        a.click();
+    }
+
+    // === ALL MESSAGES TABLE ===
+    function getFilteredMessages() {
+        var search = document.getElementById('msgSearch').value.toLowerCase();
+        var sender = document.getElementById('msgSenderFilter').value;
+        var channel = document.getElementById('msgChannelFilter').value;
+        return allMessages.filter(function(m) {
+            if (sender !== 'all' && m.sender !== sender) return false;
+            if (channel !== 'all' && m.channel !== channel) return false;
+            if (search && m.content.toLowerCase().indexOf(search) === -1 && (m.userName || '').toLowerCase().indexOf(search) === -1) return false;
+            return true;
+        });
+    }
+
+    function renderMessages() {
+        var filtered = getFilteredMessages();
+        var total = filtered.length;
+        var start = msgPage * MSG_PER_PAGE;
+        var page = filtered.slice(start, start + MSG_PER_PAGE);
+        var tbody = document.getElementById('msgTableBody');
+
+        if (total === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="empty">No messages found</td></tr>';
+            document.getElementById('msgPageInfo').textContent = '0 messages';
+            return;
+        }
+
+        var html = '';
+        page.forEach(function(m) {
+            var channelClass = 'channel-' + m.channel;
+            var senderClass = m.sender === 'user' ? 'sender-user' : 'sender-bot';
+            var icon = m.sender === 'user' ? '\uD83D\uDC64' : '\uD83E\uDD16';
+            var content = escapeHtml(m.content);
+            var shortContent = content.length > 120 ? content.substring(0, 120) + '...' : content;
+            var needsToggle = content.length > 120;
+            html += '<tr>' +
+                '<td class="time-cell">' + formatTime(m.timestamp) + '</td>' +
+                '<td><span style="color:#ffcc00;font-size:11px">' + escapeHtml(m.userName || 'Unknown') + '</span></td>' +
+                '<td><span class="' + senderClass + '">' + icon + ' ' + m.sender + '</span></td>' +
+                '<td><span class="channel-badge ' + channelClass + '">' + escapeHtml(m.channel) + '</span></td>' +
+                '<td><div class="msg-content" id="msg-' + m.id + '">' + shortContent + '</div>' +
+                (needsToggle ? '<span class="msg-toggle" onclick="toggleMsg(\'' + m.id + '\',this)" data-full="' + encodeURIComponent(content) + '">show more</span>' : '') +
+                '</td>' +
+                '<td class="id-cell" style="cursor:pointer" onclick="viewConversation(\'' + m.conversationId + '\')">' + (m.conversationId || '').substring(0, 8) + '\u2026</td>' +
+                '</tr>';
+        });
+        tbody.innerHTML = html;
+        document.getElementById('msgPageInfo').textContent = 'Showing ' + (start + 1) + '-' + Math.min(start + MSG_PER_PAGE, total) + ' of ' + total + ' messages';
+    }
+
+    function toggleMsg(id, btn) {
+        var el = document.getElementById('msg-' + id);
+        if (el.classList.contains('expanded')) {
+            el.classList.remove('expanded');
+            el.textContent = decodeURIComponent(btn.dataset.full).substring(0, 120) + '...';
+            btn.textContent = 'show more';
+        } else {
+            el.classList.add('expanded');
+            el.textContent = decodeURIComponent(btn.dataset.full);
+            btn.textContent = 'show less';
+        }
+    }
+
+    function filterMessages() { msgPage = 0; renderMessages(); }
+    function msgPageChange(dir) {
+        var filtered = getFilteredMessages();
+        var maxPage = Math.max(0, Math.ceil(filtered.length / MSG_PER_PAGE) - 1);
+        msgPage = Math.min(maxPage, Math.max(0, msgPage + dir));
+        renderMessages();
+    }
+
+    function exportMessages() {
+        var filtered = getFilteredMessages();
+        if (filtered.length === 0) return;
+        var csv = 'Timestamp,User,Sender,Channel,Message,SessionId\n';
+        filtered.forEach(function(m) {
+            csv += '"' + m.timestamp + '","' + (m.userName || '') + '","' + m.sender + '","' + m.channel + '","' + (m.content || '').replace(/"/g, '""').replace(/\n/g, ' ') + '","' + m.conversationId + '"\n';
+        });
+        var blob = new Blob([csv], { type: 'text/csv' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'mtn-all-messages-' + new Date().toISOString().slice(0, 10) + '.csv';
+        a.click();
+    }
+
+    // === USERS ===
+    function renderUsers() {
+        var container = document.getElementById('userGrid');
+        var search = document.getElementById('userSearch').value.toLowerCase();
+        var filtered = allUsers.filter(function(u) {
+            if (!search) return true;
+            return (u.name || '').toLowerCase().indexOf(search) > -1 || u.id.toLowerCase().indexOf(search) > -1;
+        });
+
+        if (filtered.length === 0) { container.innerHTML = '<div class="empty">No users found</div>'; return; }
+
+        container.innerHTML = '';
+        filtered.forEach(function(u) {
+            var div = document.createElement('div');
+            div.className = 'user-card';
+            div.onclick = function() { viewUserDetail(u.id); };
+            div.innerHTML = '<div class="uc-header"><div><div class="uc-name">\uD83D\uDC64 ' + escapeHtml(u.name) + '</div><div class="uc-id">' + u.id + '</div></div>' +
+                '<span class="uc-badge">' + u.conversationCount + ' session' + (u.conversationCount !== 1 ? 's' : '') + '</span></div>' +
+                '<div class="uc-stats"><span>\uD83D\uDCAC ' + u.messageCount + ' msgs</span>' +
+                (u.phone ? '<span>\uD83D\uDCF1 ' + escapeHtml(u.phone) + '</span>' : '') + '</div>' +
+                '<div class="uc-time">' + (u.lastActive ? 'Last active: ' + formatTime(u.lastActive) : 'Created: ' + formatTime(u.createdAt)) + '</div>' +
+                '<div style="margin-top:8px;text-align:right"><span style="background:#ffcc00;color:#000;padding:4px 12px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">\uD83D\uDCCB View Chat History</span></div>';
+            container.appendChild(div);
+        });
+    }
+
+    function filterUsers() { renderUsers(); }
+
+    // === SESSIONS ===
+    function renderSessions() {
+        var container = document.getElementById('sessionList');
+        var search = document.getElementById('sessionSearch').value.toLowerCase();
+        var filtered = allSessions.filter(function(s) {
+            if (!search) return true;
+            return (s.title || '').toLowerCase().indexOf(search) > -1 || s.id.toLowerCase().indexOf(search) > -1 || (s.userName || '').toLowerCase().indexOf(search) > -1;
+        });
+
+        if (filtered.length === 0) { container.innerHTML = '<div class="empty">No sessions found</div>'; return; }
+
+        container.innerHTML = '';
+        filtered.forEach(function(s) {
+            var div = document.createElement('div');
+            div.className = 'session-row';
+            div.onclick = function() { viewConversation(s.id); };
+            var channelClass = 'channel-' + s.currentChannel;
+            div.innerHTML = '<div><div class="session-title">' + escapeHtml(s.title || 'Untitled Session') + '</div>' +
+                '<div class="session-meta">\uD83D\uDC64 ' + escapeHtml(s.userName || 'Unknown') + ' \u00B7 ' + s.messageCount + ' messages \u00B7 ' + formatTime(s.createdAt) + '</div></div>' +
+                '<span class="channel-badge ' + channelClass + '">' + escapeHtml(s.currentChannel) + '</span>';
+            container.appendChild(div);
+        });
+    }
+
+    function filterSessions() { renderSessions(); }
+
+    // === USER DETAIL MODAL ===
+    async function viewUserDetail(userId) {
+        document.getElementById('userModal').classList.add('visible');
+        document.getElementById('userModalBody').innerHTML = '<div class="empty">Loading...</div>';
+        document.getElementById('userModalTitle').textContent = 'User Details';
+
+        try {
+            var res = await fetch('/api/users/' + encodeURIComponent(userId) + '/history');
+            var data = await res.json();
+            var u = data.user;
+            var convs = data.conversations || [];
+            document.getElementById('userModalTitle').textContent = '\uD83D\uDC64 ' + u.name;
+
+            var totalMsgs = convs.reduce(function(s, c) { return s + c.messageCount; }, 0);
+            var html = '<div class="info-grid">' +
+                '<div class="info-item"><div class="info-label">User ID</div><div class="info-value" style="font-family:Consolas,monospace;font-size:10px">' + u.id + '</div></div>' +
+                '<div class="info-item"><div class="info-label">Name</div><div class="info-value">' + escapeHtml(u.name) + '</div></div>' +
+                '<div class="info-item"><div class="info-label">Phone</div><div class="info-value">' + escapeHtml(u.phone || '\u2014') + '</div></div>' +
+                '<div class="info-item"><div class="info-label">Registered</div><div class="info-value">' + formatTime(u.createdAt) + '</div></div>' +
+                '<div class="info-item"><div class="info-label">Sessions</div><div class="info-value" style="color:#ffcc00;font-weight:700">' + convs.length + '</div></div>' +
+                '<div class="info-item"><div class="info-label">Total Messages</div><div class="info-value" style="color:#4ade80;font-weight:700">' + totalMsgs + '</div></div>' +
+                '</div>';
+
+            if (convs.length === 0) {
+                html += '<div class="empty">No conversations yet</div>';
+            } else {
+                convs.forEach(function(conv) {
+                    var convTitle = conv.title || 'Session ' + conv.id.substring(0, 8);
+                    html += '<div class="conv-block" style="cursor:pointer" onclick="closeModal(\'userModal\');viewConversation(\'' + conv.id + '\')">';
+                    html += '<div class="conv-block-header"><div class="conv-title">\uD83D\uDCAC ' + escapeHtml(convTitle) + ' \u2014 ' + conv.messageCount + ' messages</div>' +
+                        '<div class="conv-meta"><span class="channel-badge channel-' + conv.currentChannel + '">' + escapeHtml(conv.currentChannel) + '</span> ' + formatTime(conv.createdAt) + ' <span style="color:#ffcc00;font-size:9px;margin-left:6px">\u25B6 Open</span></div></div>';
+                    html += '<div class="conv-messages">';
+                    if (conv.messages && conv.messages.length > 0) {
+                        conv.messages.forEach(function(m) {
+                            var cls = m.sender === 'user' ? 'user' : 'bot';
+                            var icon = m.sender === 'user' ? '\uD83D\uDC64 User' : '\uD83E\uDD16 MTN AI';
+                            html += '<div class="msg-bubble ' + cls + '">' +
+                                '<div class="msg-sender">' + icon + '</div>' +
+                                '<div class="msg-text">' + escapeHtml(m.content) + '</div>' +
+                                '<div class="msg-time">' + escapeHtml(m.channel).toUpperCase() + ' \u00B7 ' + formatTime(m.timestamp) + '</div></div>';
+                        });
+                    }
+                    html += '</div></div>';
+                });
+            }
+
+            document.getElementById('userModalBody').innerHTML = html;
+        } catch (err) {
+            document.getElementById('userModalBody').innerHTML = '<div class="empty">Error: ' + escapeHtml(err.message) + '</div>';
+        }
+    }
+
+    // === CONVERSATION DETAIL MODAL ===
+    async function viewConversation(convId) {
+        document.getElementById('convModal').classList.add('visible');
+        document.getElementById('convModalBody').innerHTML = '<div class="empty">Loading...</div>';
+        document.getElementById('convModalTitle').textContent = 'Conversation';
+
+        try {
+            var res = await fetch('/api/conversation/' + encodeURIComponent(convId));
+            var conv = await res.json();
+            document.getElementById('convModalTitle').textContent = '\uD83D\uDCAC ' + (conv.title || 'Session ' + conv.id.substring(0, 8));
+
+            var user = allUsers.find(function(u) { return u.id === conv.userId; });
+
+            var html = '<div class="info-grid">' +
+                '<div class="info-item"><div class="info-label">Session ID</div><div class="info-value" style="font-family:Consolas,monospace;font-size:10px">' + conv.id + '</div></div>' +
+                '<div class="info-item"><div class="info-label">User</div><div class="info-value" style="color:#ffcc00;cursor:pointer" onclick="closeModal(\'convModal\');viewUserDetail(\'' + conv.userId + '\')">' + escapeHtml(user ? user.name : conv.userId.substring(0, 8)) + '</div></div>' +
+                '<div class="info-item"><div class="info-label">Channel</div><div class="info-value"><span class="channel-badge channel-' + conv.currentChannel + '">' + escapeHtml(conv.currentChannel) + '</span></div></div>' +
+                '<div class="info-item"><div class="info-label">Messages</div><div class="info-value" style="color:#4ade80;font-weight:700">' + conv.messages.length + '</div></div>' +
+                '<div class="info-item"><div class="info-label">Started</div><div class="info-value">' + formatTime(conv.createdAt) + '</div></div>' +
+                '<div class="info-item"><div class="info-label">Last Activity</div><div class="info-value">' + formatTime(conv.lastActivityAt) + '</div></div>' +
+                '</div>';
+
+            html += '<div class="conv-block"><div class="conv-block-header"><div class="conv-title">Full Conversation</div><div class="conv-meta">' + conv.messages.length + ' messages</div></div>';
+            html += '<div class="conv-messages">';
+
+            conv.messages.forEach(function(m) {
+                var cls = m.sender === 'user' ? 'user' : 'bot';
+                var icon = m.sender === 'user' ? '\uD83D\uDC64 User' : '\uD83E\uDD16 MTN AI';
+                html += '<div class="msg-bubble ' + cls + '">' +
+                    '<div class="msg-sender">' + icon + '</div>' +
+                    '<div class="msg-text">' + escapeHtml(m.content) + '</div>' +
+                    '<div class="msg-time">' + escapeHtml(m.channel).toUpperCase() + ' \u00B7 ' + formatTime(m.timestamp) + '</div></div>';
+            });
+
+            html += '</div></div>';
+            document.getElementById('convModalBody').innerHTML = html;
+        } catch (err) {
+            document.getElementById('convModalBody').innerHTML = '<div class="empty">Error: ' + escapeHtml(err.message) + '</div>';
+        }
+    }
+
+    // === MODAL ===
+    function closeModal(id) { document.getElementById(id).classList.remove('visible'); }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') { closeModal('userModal'); closeModal('convModal'); }
+    });
+
+    // === HELPERS ===
+    function escapeHtml(str) {
+        if (!str) return '';
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+    }
+
+    function formatTime(ts) {
+        if (!ts) return '\u2014';
+        var d = new Date(ts);
+        var now = new Date();
+        var diff = now - d;
+        if (diff < 60000) return 'just now';
+        if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+        if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+        return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Init
+    loadDashboard();
+    setInterval(loadDashboard, 5000);
+    </script>
+</body>
+</html>

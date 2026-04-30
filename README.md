@@ -40,3 +40,6 @@ The bot will be available at `/api/messages`.
 ## Note
 
 This is a basic implementation. For production, add proper error handling, authentication, and state management.
+## Last Updated
+
+This is the AI-Powered MTN Smart Support project - Enhanced version with conversation orchestration capabilities.
